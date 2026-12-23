@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFC2DD">
-<meta name="description" content="Ayrıl Kanka: kız gecesinin kırmızı bayrak oyunu. Kart çek, yaşadıysan puanı al, 400'e ilk ulaşan kaybeder.">
+<meta name="description" content="Ayrıl Kanka: kız gecesinin kırmızı bayrak oyunu. Kart çek, yaşadıysan puanı al, sınıra ilk ulaşan kaybeder.">
 <meta property="og:title" content="Ayrıl Kanka!">
 <meta property="og:description" content="Kız gecesinin kırmızı bayrak oyunu.">
 <meta property="og:image" content="icons/og.png">
@@ -16,8 +16,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ayrıl Kanka">
 <title>Ayrıl Kanka</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Outfit:wght@400;500;600;800&family=Caveat:wght@700&display=swap">
+<link rel="preload" href="fonts/shrikhand-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Layout: one phone-sized table; scoreboard on top, sticker-style deck in the middle, verdict buttons below. */
 :root{
@@ -78,7 +79,7 @@ p{margin:0}
 .home h1 span{display:block}
 .home h1 span+span{padding-left:.5em}
 .home .tag{max-width:30ch;line-height:1.5;font-weight:500}
-.home .hand{font-size:28px;color:var(--ink);transform:rotate(-2deg)}
+.home .hand{font-size:28px;color:var(--ink);transform:rotate(-2deg);text-wrap:balance;line-height:1.1}
 .home .actions{display:flex;flex-direction:column;gap:14px;width:100%;max-width:300px}
 
 /* ---------- Sheets (setup / rules) ---------- */
@@ -122,22 +123,33 @@ textarea#cc-text{width:100%;box-sizing:border-box;border-radius:14px;border:2px 
 }
 .chip.on{background:var(--butter);transform:translateY(-2px);box-shadow:3px 4px 0 var(--ink)}
 .chip .nm{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
-.chip .sc{font-family:var(--display);font-size:22px;color:var(--cherry);font-variant-numeric:tabular-nums;line-height:1}
+.chip .sc{display:flex;align-items:baseline;gap:3px;font-family:var(--display);font-size:22px;color:var(--cherry);font-variant-numeric:tabular-nums;line-height:1.15;padding-right:2px}
 .chip .sc small{font-family:var(--body);font-size:11px;font-weight:500;color:var(--muted)}
 .bar{height:6px;border-radius:6px;background:var(--soft);overflow:hidden;border:1px solid var(--ink)}
 .bar i{display:block;height:100%;background:var(--cherry);transition:width .6s cubic-bezier(.2,.8,.2,1)}
 
 .turn{text-align:center;display:flex;flex-direction:column;gap:4px}
-.turn h2{font-size:30px;color:var(--cherry);transform:rotate(-2deg)}
+.turn h2{font-size:clamp(22px,7.5vw,30px);line-height:1.15;color:var(--cherry);transform:rotate(-2deg);overflow-wrap:anywhere;padding-inline:6px}
 .turn h2 em{font-style:normal;color:var(--ink)}
 
-.table{position:relative;display:grid;place-items:center;flex:1;min-height:370px;perspective:1400px}
-.stack{position:absolute;width:min(66vw,246px);aspect-ratio:5/7;max-width:100%}
+.table{position:relative;display:grid;place-items:center;flex:1;min-height:0;padding-block:8px 26px;perspective:1400px}
+:root{--cw:clamp(150px,min(66vw,calc((100dvh - 340px)*.714)),246px)}
+@media (max-height:700px){
+  .app{gap:10px;padding-block:10px 14px}
+  .turn .eyebrow,.foot-row>span{display:none}
+  .chip{padding:6px 10px 8px;gap:4px}
+  .chip .sc{font-size:18px}
+  .turn h2{font-size:clamp(20px,6.5vw,26px)}
+  .btn{min-height:48px}
+  .table{padding-block:4px 20px}
+  .tap-hint{font-size:18px}
+}
+.stack{position:absolute;width:var(--cw);aspect-ratio:5/7;max-width:100%}
 .stack span{position:absolute;inset:0;border-radius:22px;background:var(--cherry);border:3px solid var(--ink)}
 .stack span:nth-child(1){transform:translate(8px,10px) rotate(5deg);background:var(--lilac)}
 .stack span:nth-child(2){transform:translate(-6px,6px) rotate(-4deg);background:var(--butter)}
 .card{
-  position:relative;width:min(66vw,246px);aspect-ratio:5/7;max-width:100%;
+  position:relative;width:var(--cw);aspect-ratio:5/7;max-width:100%;
   transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.75,.25,1);
 }
 .card.flip{transform:rotateY(180deg)}
@@ -154,23 +166,57 @@ button.card-btn{all:unset;cursor:pointer;display:block;border-radius:22px}
 button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 .front-face{
   transform:rotateY(180deg);background:var(--paper);
-  display:flex;flex-direction:column;padding:18px 18px 16px;
+  display:flex;flex-direction:column;padding:calc(var(--cw)*.073) calc(var(--cw)*.073) calc(var(--cw)*.065);
 }
 .front-face .pts{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.front-face .pts b{width:58px;height:58px;border-radius:50%;background:var(--butter);border:3px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:400;font-size:24px;color:var(--ink);flex:none}
-.front-face .pts span{font-family:var(--hand);font-weight:700;font-size:24px;color:var(--cherry);transform:rotate(-6deg);text-align:right;line-height:1}
+.front-face .pts b{width:calc(var(--cw)*.235);height:calc(var(--cw)*.235);border-radius:50%;background:var(--butter);border:3px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:400;font-size:calc(var(--cw)*.098);color:var(--ink);flex:none}
+.front-face .pts span{font-family:var(--hand);font-weight:700;font-size:calc(var(--cw)*.095);color:var(--cherry);transform:rotate(-6deg);text-align:right;line-height:1;white-space:nowrap}
 .front-face .txt{flex:1;display:flex;align-items:center;text-align:left;
-  font-family:var(--body);font-weight:800;font-size:clamp(19px,5.6vw,22px);line-height:1.25;color:var(--ink);text-wrap:pretty;padding:6px 2px}
+  font-family:var(--body);font-weight:800;font-size:calc(var(--cw)*.09);line-height:1.25;color:var(--ink);text-wrap:pretty;padding:6px 2px}
 .front-face .foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;font-weight:600;color:var(--muted)}
 .front-face .foot svg{width:30px;height:34px}
 /* tier tints */
-.t15 .front-face{background:var(--soft)}
-.t20 .front-face{background:#FFE3EF}
-.t50 .front-face{background:var(--cherry)}
-.t50 .front-face .txt{color:#fff}
-.t50 .front-face .pts span{color:var(--butter)}
-.t50 .front-face .foot{color:#fff}
-.t50 .front-face .foot .fl{fill:var(--butter)}
+.t10 .front-face,.tier.t10{background:#FFF4BF}
+.t25 .front-face,.tier.t25{background:#FFD2B0}
+.t50 .front-face,.tier.t50{background:var(--cherry);color:#fff}
+.t100 .front-face,.tier.t100{background:var(--ink);color:#fff}
+.t50 .front-face .txt,.t100 .front-face .txt{color:#fff}
+.t50 .front-face .pts span,.t100 .front-face .pts span{color:var(--butter)}
+.t100 .front-face .pts b{background:var(--cherry);color:#fff}
+.t50 .front-face .foot,.t100 .front-face .foot{color:#fff}
+.t50 .front-face .foot .fl,.t100 .front-face .foot .fl{fill:var(--butter)}
+.k-oy .front-face{background:var(--lilac)}
+.k-oy .front-face .pts span,.k-itiraf .front-face .pts span{color:var(--ink)}
+.k-itiraf .front-face{background:var(--soft)}
+.k-itiraf .front-face .pts b{background:var(--cherry);color:#fff}
+.k-yesil .front-face{background:#CFF3D9}
+.k-yesil .front-face .pts b{background:#5BC98A;color:#fff}
+.k-yesil .front-face .pts span{color:#1F7A47}
+.btn-green{background:#3FAE6E;color:#fff;box-shadow:0 5px 0 var(--ink)}
+.btn-green:active{box-shadow:0 1px 0 var(--ink);transform:translateY(4px)}
+.verdict.three{grid-template-columns:1fr 1fr 1fr;gap:8px}
+.verdict.three .btn{padding:0 6px;font-size:14px;flex-direction:column;gap:0;line-height:1.1}
+.verdict.three .btn small{font-size:12px}
+.chip.off{opacity:.45}
+.yeni{background:var(--butter);color:var(--ink);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}
+.oninput{width:100%;font:inherit;font-size:18px;font-weight:700;padding:14px 16px;border:3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink)}
+.oninput.kod{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-family:var(--display);font-size:30px;font-weight:400}
+.onerr{background:var(--paper);border:2px solid var(--cherry);color:var(--cherry);border-radius:14px;padding:10px 14px;font-weight:700;text-align:center}
+.onwait{text-align:center;font-size:14px;font-weight:600;color:var(--muted);margin:4px 0}
+.kodbig{font-family:var(--display);font-size:clamp(64px,22vw,96px);line-height:1;text-align:center;color:var(--cherry);letter-spacing:.08em;text-shadow:5px 6px 0 var(--ink)}
+.kodmini{font-family:var(--display);font-size:20px;color:var(--cherry);letter-spacing:.1em}
+.onlist{display:flex;flex-direction:column;gap:8px}
+.onlist .prow{display:flex;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:10px 12px}
+.onlist small{margin-left:auto;font-weight:700;color:var(--muted);font-size:12px}
+.onlist small+small{margin-left:6px}
+.reveal{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.reveal li{display:grid;grid-template-columns:1fr auto 52px;gap:10px;align-items:center;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:9px 12px;font-size:15px}
+.reveal li span{font-weight:600;color:var(--muted)}
+.reveal li em{font-style:normal;font-family:var(--display);color:var(--cherry);text-align:right}
+.reveal li.yes{background:#FFE3EF}.reveal li.yes span{color:var(--cherry)}
+.reveal li.green em{color:#1F7A47}
+.appcta{display:flex;flex-direction:column;gap:4px;background:var(--butter);border:3px solid var(--ink);border-radius:18px;padding:14px 16px;text-align:center}
+.vnote{margin:-4px 0 -2px;text-align:center;font-family:var(--hand);font-weight:700;font-size:20px;color:var(--ink)}
 
 .tap-hint{position:absolute;bottom:-6px;font-family:var(--hand);font-weight:700;font-size:22px;color:var(--ink);text-align:center;width:100%}
 .verdict{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -193,8 +239,23 @@ button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 .modal.challenge{background:var(--lilac);color:var(--ink)}
 .modal.challenge .tagc{align-self:center;background:var(--ink);color:var(--lilac);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:800;letter-spacing:.14em}
 .modal.challenge h3{font-family:var(--body);font-size:24px;line-height:1.25;font-weight:800}
+.modal.challenge .chrule{font-size:14px;font-weight:600;opacity:.85}
+.modal.challenge .chbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal.challenge .chbtns .btn{padding-inline:8px}
+.modal.challenge .chbtns .btn span{font-size:.8em;opacity:.75;margin-left:4px}
 .modal.challenge .who{font-family:var(--hand);font-weight:700;font-size:26px}
 .modal.end{background:var(--paper)}
+.modal.report{background:var(--paper);max-height:calc(100dvh - 40px);overflow-y:auto}
+.modal.report h2{font-size:clamp(44px,13vw,56px);color:var(--cherry);line-height:.95;transform:rotate(-4deg)}
+.rep{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;text-align:left}
+.rep li{background:var(--soft);border:2px solid var(--ink);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.rep li:first-child{background:var(--pink)}
+.rh{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
+.rs{font-family:var(--display);color:var(--cherry);font-size:24px}
+.badge{align-self:flex-start;background:var(--butter);border:2px solid var(--ink);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.rk{font-size:14px;line-height:1.4;font-weight:600}
+.rn{font-size:12px;color:var(--muted)}
+.shareimg{width:100%;max-width:260px;align-self:center;border-radius:18px;border:3px solid var(--ink)}
 .modal.handoff{background:var(--butter)}
 .modal.handoff h2{font-size:clamp(44px,13vw,56px);color:var(--cherry);transform:rotate(-4deg);overflow-wrap:anywhere}
 .modal.end h2{font-size:clamp(50px,15vw,64px);color:var(--cherry);line-height:.9;transform:rotate(-5deg);margin-block:6px}
@@ -220,68 +281,78 @@ button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 <div class="app" id="app"></div>
 
 <script>
-/* Deste: Şevval ile birlikte yazılan 60 kart + 16 challenge (kaynak: deste.md) */
+/* Deste v2: Şevval ile birlikte yazılan 70 kart + 40 challenge (kaynak: deste.md) */
 const KARTLAR = [
-  {p:5, t:"Mesajına saatler sonra tek kelimeyle döndü: \"aynen\"."},
-  {p:5, t:"Story'ne bakıyor ama mesajına cevap vermiyor."},
-  {p:5, t:"\"Ne yiyelim?\" diye sorunca \"fark etmez\" dedi, sonra her öneriyi reddetti."},
-  {p:5, t:"Doğum gününü Instagram sayesinde hatırladı."},
-  {p:5, t:"Hesap gelince tam o an tuvalete gitti."},
-  {p:5, t:"Telefonunda seni hâlâ soyadınla kayıtlı tutuyor."},
-  {p:5, t:"\"Çok yoğunum\" diyor ama oyunda online."},
-  {p:5, t:"\"Geliyorum\" yazdı, 40 dakika sonra evden çıktı."},
-  {p:5, t:"Önerdiğin diziyi ilk bölümde bıraktı, kendi dizisini sana zorla izletti."},
-  {p:5, t:"Kendi fotoğraflarını çektiriyor, seninkini bir kere bile çekmedi."},
-  {p:5, t:"Buluşmada telefonunu ekranı yukarı bakacak şekilde masaya koydu."},
-  {p:5, t:"Her konuşmayı bir şekilde kendine getiriyor."},
-  {p:5, t:"Sesli mesajına yazıyla, yazına sesli mesajla cevap veriyor."},
-  {p:5, t:"Planı her seferinde sen yapıyorsun, o sadece \"olur\" diyor."},
-  {p:5, t:"Senin anlattığın şakayı başkalarına kendi esprisiymiş gibi anlattı."},
-  {p:5, t:"Çiçek yerine çiçek emojisi gönderdi."},
-  {p:5, t:"Ciddi bir şey anlatırken bile \"😂\" atıyor."},
-  {p:5, t:"Buluşmaya hep geç kalıyor, bir kere bile özür dilemedi."},
-  {p:5, t:"Restoranı hep o seçiyor, hep aynı yer."},
-  {p:5, t:"Ortak fotoğraflarınızda hep kendi iyi çıktığı kareyi paylaşıyor."},
-  {p:15, t:"Eski sevgilisinden \"aslında çok tatlıydı\" diye bahsediyor."},
-  {p:15, t:"Seni arkadaşlarıyla tanıştırmaktan kaçınıyor."},
-  {p:15, t:"Sadece canı sıkılınca ya da gece 2'de yazıyor."},
-  {p:15, t:"\"Biz ne olduk?\" sorusunu her seferinde geçiştiriyor."},
-  {p:15, t:"Sınav ya da mülakat gününde bir \"kolay gelsin\" bile yazmadı."},
-  {p:15, t:"Tartışmayı hep senin eski hatalarına bağlıyor."},
-  {p:15, t:"Sözlerini sadece aklına gelirse tutuyor."},
-  {p:15, t:"İşini, okulunu ya da hobini küçümsüyor."},
-  {p:15, t:"Arkadaşlarının yanında sana farklı davranıyor."},
-  {p:15, t:"Garsona ya da kuryeye kaba davrandı."},
-  {p:15, t:"İlişkinizi sosyal medyada saklıyor."},
-  {p:15, t:"Seni arkadaşlarına \"bir arkadaşım\" diye tanıttı."},
-  {p:15, t:"Her şeye \"ben böyleyim\" deyip geçiyor."},
-  {p:15, t:"Sen derdini anlatırken telefonuyla ilgileniyor."},
-  {p:15, t:"Planı iptal etti, sen üzülünce \"abartma\" dedi."},
-  {p:15, t:"Senin arkadaşlarını sürekli eleştiriyor."},
-  {p:15, t:"Eski sevgilisinin fotoğraflarını hâlâ silmemiş."},
-  {p:15, t:"Kavgadan sonra günlerce sessizliğe gömülüyor."},
-  {p:20, t:"Telefonunu senden saklıyor, şifresini de değiştirdi."},
-  {p:20, t:"Arkadaşlarınla buluşmanı sorun ediyor."},
-  {p:20, t:"Hatasını kabul etmek yerine seni suçlu hissettiriyor."},
-  {p:20, t:"Seni eski sevgilisiyle kıyasladı."},
-  {p:20, t:"Kıskançlığını \"seni çok seviyorum ondan\" diye açıklıyor."},
-  {p:20, t:"Haftalarca ortadan kayboldu, sonra hiçbir şey olmamış gibi \"naber\" yazdı."},
-  {p:20, t:"Bir şeyden hoşlanmadığını bile bile yapmaya devam ediyor."},
-  {p:20, t:"Ne zaman nasıl tepki vereceği belli değil, yanında hep diken üstündesin."},
-  {p:20, t:"Tartışmada her zaman o haklı, sen hiçbir zaman."},
-  {p:20, t:"Senin yerine kararları o veriyor."},
-  {p:20, t:"Sürekli nerede olduğunu soruyor, konum istiyor."},
-  {p:20, t:"Ne giydiğine karışıyor."},
-  {p:20, t:"Sana özel anlattığın bir şeyi başkalarına anlattı."},
-  {p:20, t:"Seninle ilgili şakaları hep başkalarının yanında yapıyor."},
-  {p:50, t:"Söyledikleri bir yerde, yaptıkları başka yerde."},
-  {p:50, t:"Yalanını yakaladın, hâlâ inkâr ediyor."},
-  {p:50, t:"Senden habersiz başka biriyle de görüşüyordu."},
-  {p:50, t:"Ayrılıp barışmak artık alışkanlık oldu."},
-  {p:50, t:"Duygularını hep \"abartıyorsun\" diye geçiştiriyor."},
-  {p:50, t:"Seni arkadaşlarından ve ailenden yavaş yavaş uzaklaştırdı."},
-  {p:50, t:"Eski sevgilisiyle hâlâ gizlice yazışıyor."},
-  {p:50, t:"Seni aldattı, sonra suçu sana attı."}
+  {p: 10, t: "Saatlerce yazdığın uzun mesaja tek kelimeyle döndü: \"aynen\"."},
+  {p: 10, t: "\"Ne yiyelim?\" dedin, \"fark etmez\" dedi. Sonra söylediğin 7 yeri de reddetti."},
+  {p: 10, t: "Hesap gelince tam o an \"lavaboya gidip geliyorum\" dedi."},
+  {p: 10, t: "\"Geliyorum\" yazdı, 40 dakika sonra \"evden çıktım\" diye story attı."},
+  {p: 10, t: "\"Çok yoğunum\" dedi, 5 dakika sonra Instagram'da canlı yayın açtı."},
+  {p: 10, t: "İlk buluşmada senin ismini yanlış söyledi, düzeltince de \"aynı şey\" dedi."},
+  {p: 10, t: "Doğum gününü gece 23.58'de hatırladı, \"hâlâ günündesin\" dedi."},
+  {p: 10, t: "Senin anlattığın şakayı ortamda kendi esprisi gibi anlattı, herkes ona güldü."},
+  {p: 10, t: "Seninle buluşmasını iptal etti, aynı akşam arkadaşlarıyla maça gittiği story'ye düştü."},
+  {p: 10, t: "Sen ağlarken mesajına 😂 ile cevap verdi, \"yanlışlıkla bastım\" dedi."},
+  {p: 10, t: "Ortak fotoğrafınızda sen gözün kapalıyken onu paylaştı, çünkü kendisi iyi çıkmıştı."},
+  {p: 10, t: "Sen derdini anlatırken \"aynısı bana da oldu\" deyip 20 dakika kendini anlattı."},
+  {p: 10, t: "Senin önerdiğin diziyi 10. dakikada bıraktı, kendi dizisinin 4 sezonunu izletti."},
+  {p: 10, t: "Sana aldığı hediyenin aslında kendisine bedava geldiğini sonradan öğrendin."},
+  {p: 10, t: "Kavga ederken \"tamam, haklısın\" dedi, ertesi gün aynı konuyu baştan açtı."},
+  {p: 10, t: "Arkadaşlarının yanında \"bu bizim manyak\" diye tanıttı ve güldü."},
+  {p: 10, t: "Ailenle ilk yemekte sadece telefonuna baktı, babana \"abi\" dedi."},
+  {p: 10, t: "Sevgililer Günü'nde \"biz böyle şeyleri kutlamayız\" dedi, kendisi hediye bekliyordu."},
+  {p: 10, t: "Arabada eski sevgilisinin en sevdiği şarkıyı açtı, \"nostalji\" dedi."},
+  {p: 10, t: "Senin yaptığın yemeğe \"annemin yaptığı gibi olmamış\" dedi."},
+  {p: 25, t: "Seni arkadaşlarına \"bir arkadaşım\" diye tanıttı, sen yanındayken."},
+  {p: 25, t: "Eski sevgilisinden \"aslında çok tatlıydı\" diye bahsetti, hem de sizin yıldönümünüzde."},
+  {p: 25, t: "Gece 2'de \"uyudun mu\" yazdı, gündüz mesajlarını 3 gündür görmüyor."},
+  {p: 25, t: "\"Biz neyiz?\" diye sordun, \"etiketlere gerek var mı\" dedi."},
+  {p: 25, t: "Mülakat sabahı \"kolay gelsin\" bile yazmadı, akşam \"nasıldı\" diye de sormadı."},
+  {p: 25, t: "Her kavgada 2 yıl önceki bir hatanı yeniden açıyor."},
+  {p: 25, t: "Garsona bağırdı, sen utandın, o \"hizmet berbattı\" dedi."},
+  {p: 25, t: "Sevgili olduğunuz hâlde Instagram'da hâlâ \"single\" ilanı duruyor."},
+  {p: 25, t: "Planı son dakika iptal etti, sen üzülünce \"abartma\" dedi."},
+  {p: 25, t: "Eski sevgilisinin fotoğraflarını silmemiş, \"anı onlar\" dedi."},
+  {p: 25, t: "Kavgadan sonra 4 gün tek mesaj atmadı, sonra meme gönderdi."},
+  {p: 25, t: "Senin arkadaşının story'sine her gün kalp atıyor."},
+  {p: 25, t: "Sen yokken arkadaşlarına ilişkinizi kötüledi, kulağına geldi."},
+  {p: 25, t: "Ortak arkadaşınızın doğum gününe seni çağırmadan gitti."},
+  {p: 25, t: "Yeni saç kesimini fark etmedi, başkası söyleyince \"ben de diyecektim\" dedi."},
+  {p: 25, t: "Senin işini ya da okulunu \"o da iş mi\" diye küçümsedi."},
+  {p: 25, t: "Hasta olduğunu söyledin, \"ben de iyi değilim\" deyip kendi hastalığını anlattı."},
+  {p: 25, t: "Tatil planınızı yaptınız, son anda \"param yok\" dedi. Bir hafta sonra arkadaşlarıyla tatile gitti."},
+  {p: 50, t: "Telefonuna gelen bildirimi görünce ekranı ters çevirdi, sonra \"reklamdı\" dedi."},
+  {p: 50, t: "Şifresini değiştirdi, sorunca \"sen de çok kurcalıyorsun\" dedi."},
+  {p: 50, t: "Arkadaşlarınla buluşacağın gün kavga çıkardı, gidemedin."},
+  {p: 50, t: "Kavgada \"eski sevgilim böyle yapmazdı\" dedi."},
+  {p: 50, t: "Kıskançlık krizinden sonra \"seni çok sevdiğim için\" dedi."},
+  {p: 50, t: "2 hafta ortadan kayboldu, sonra hiçbir şey olmamış gibi \"naber\" yazdı."},
+  {p: 50, t: "Sana özel anlattığın bir sırrı arkadaş ortamında şaka diye anlattı."},
+  {p: 50, t: "Ne giyeceğine karıştı, istediğini giyince bütün akşam surat yaptı."},
+  {p: 50, t: "Sürekli konum istiyor, bir kere kapatınca 15 kez aradı."},
+  {p: 50, t: "Kavgadan sonra seni engelledi, 3 gün sonra yeni hesaptan \"özledim\" yazdı."},
+  {p: 50, t: "Arkadaşının düğününde bütün gece başka biriyle dans etti, \"eğleniyoruz\" dedi."},
+  {p: 50, t: "Yalanını ekran görüntüsüyle yakaladın, hâlâ \"yanlış anlıyorsun\" diyor."},
+  {p: 100, t: "Ayrıldığınızın ertesi günü yeni sevgilisiyle story attı."},
+  {p: 100, t: "Seni aldattığı kişiyi sana \"kuzenim\" diye tanıştırdı."},
+  {p: 100, t: "Ortak tatil için biriktirdiğiniz parayla tek başına tatile gitti."},
+  {p: 100, t: "Senden habersiz başka biriyle de sevgiliydi, ikinizi aynı gün aynı kafeye götürdü."},
+  {p: 100, t: "Eski sevgilisiyle gizlice yazıştığını gördün, suçu \"telefonuma baktın\" diye sana attı."},
+  {p: 100, t: "Seni arkadaşlarından ve ailenden yavaş yavaş uzaklaştırdı, fark ettiğinde kimsen kalmamıştı."},
+  {p: 50, t: "Sen hastayken \"geçmiş olsun\" yazıp maç izlemeye gitti.", k: "oy"},
+  {p: 50, t: "Tüm şifrelerini istedi ama kendininkini vermedi.", k: "oy"},
+  {p: 50, t: "İlk buluşmada hesabı yarı yarıya böldü, tatlıyı da sen ödedin.", k: "oy"},
+  {p: 50, t: "Senin doğum gününde eski sevgilisi ona mesaj attı, cevap verdi.", k: "oy"},
+  {p: 50, t: "Annesi ilişkinize karışıyor, o hep annesinin tarafını tutuyor.", k: "oy"},
+  {p: 50, t: "Kendi arkadaşlarıyla tatile gitti, seni \"kızlar gecesi gibi düşün\" diye ikna etti.", k: "oy"},
+  {p: 25, t: "Ondan kurtulmak için sahte bir acil durum uydurdun.", k: "itiraf"},
+  {p: 25, t: "Eski sevgilini gece yarısı stalkladın, yanlışlıkla beğeni attın.", k: "itiraf"},
+  {p: 25, t: "\"Yoldayım\" dedin, o sırada hâlâ duştaydın.", k: "itiraf"},
+  {p: 25, t: "Bir kavgayı sırf haklı çıkmak için uzattın, sonra kendin de unuttun neydi.", k: "itiraf"},
+  {p: -25, t: "Sen hastayken kapına çorba ve ilaç bıraktı.", k: "yesil"},
+  {p: -25, t: "Seni arkadaşlarına gururla \"sevgilim\" diye tanıttı.", k: "yesil"},
+  {p: -25, t: "Kavgadan sonra ilk o \"konuşalım mı?\" dedi ve dinledi.", k: "yesil"},
+  {p: -25, t: "Sınav sabahı \"sen yaparsın\" diye not bırakmıştı.", k: "yesil"}
 ];
 
 const CHALLENGE = [
@@ -300,19 +371,57 @@ const CHALLENGE = [
   "Eski sevgilinin sana taktığı lakabı itiraf et.",
   "Bir dizi karakterini 30 saniye boyunca \"ideal sevgili\" olarak savun.",
   "En çok mesajlaştığın 3 kişiyi masaya göster.",
-  "Bildiğin bir aşk şarkısının nakaratını en dramatik hâlinle söyle."
+  "Bildiğin bir aşk şarkısının nakaratını en dramatik hâlinle söyle.",
+  "Eskine şu an mesaj atsan ne yazardın? Yüksek sesle oku, masa puanlasın.",
+  "Galerindeki en utanç verici selfie'yi masaya göster.",
+  "Sağındaki kişinin eskisini 30 saniye taklit et.",
+  "Hiç gönderemediğin bir mesajı itiraf et.",
+  "Masadan birini seç, ona sevgili adayı gibi 20 saniye kur yap.",
+  "En son ağladığın aşk filmi ya da dizi sahnesini canlandır.",
+  "WhatsApp'ta en son arşivlediğin sohbetin kimle olduğunu söyle.",
+  "Bir sonraki turuna kadar her cümleni \"aşkım ama...\" diye başlat.",
+  "Eskinin en sinir bozucu alışkanlığını canlandır, masa tahmin etsin.",
+  "Hayatında yaptığın en çılgın romantik jesti anlat.",
+  "Masadaki biri senin telefonundan bir emoji seçsin, son konuşmana göndersin. (Sadece emoji!)",
+  "Bir ayrılık konuşmasını haber spikeri gibi sun.",
+  "\"Bizde yürümez\" demenin en kibar yolunu bul, solundakine söyle.",
+  "Spotify'da en son dinlediğin 3 şarkıyı oku. Masa ruh hâlini yorumlasın.",
+  "Eskini bir hayvana benzet ve nedenini anlat.",
+  "Masadaki herkes sana bir soru sorsun, sadece evet ya da hayır de.",
+  "İlk aşkının adının baş harfini ve nasıl bittiğini tek cümleyle söyle.",
+  "Sesli mesaj gibi kendine 15 saniyelik bir \"kendine gel\" konuşması yap.",
+  "Hiç kimseye anlatmadığın bir buluşma detayını paylaş.",
+  "Masadan biri senin flört profilin için biyografi yazsın, sen kabul edip etmediğini söyle.",
+  "En son stalkladığın kişinin hesabında ne gördüğünü anlat.",
+  "Bir dakika boyunca kimseye göz kırpmadan ciddi bir \"ilişki koçu\" ol, gülen içer.",
+  "Bugüne kadar aldığın en kötü \"günaydın\" mesajını anlat ya da göster.",
+  "Eskinle yaşadığın en saçma kavgayı iki cümlede anlat."
 ];
 
-const TIERS = {5:"ufak tefek",15:"göz ardı etme",20:"ciddi ciddi",50:"kaç kanka!"};
+const TIERS = {10:"sarı bayrak",25:"turuncu bayrak",50:"kırmızı bayrak",100:"kaç kanka!"};
+const OZEL = {oy:{ad:"masa oylaması",rozet:"?"}, itiraf:{ad:"itiraf",rozet:"25"}, yesil:{ad:"yeşil bayrak",rozet:"−25"}};
+const CH_ADIM = 150;
+function kartEtiket(c){ return c.k?OZEL[c.k].ad:(TIERS[c.p]||""); }
+function kartSinif(c){ return c.k?("k-"+c.k):("t"+c.p); }
 const COLORS = ["#E5194A","#FFE36E","#C9B6FF","#F7A6CA","#FFFFFF","#4A0A23"];
 
 /* ---------- state ---------- */
 let S = load() || fresh();
 function fresh(){
-  return {view:"home", setup:{names:["İrem","Ayris","Şevval","Zeynep"], limit:400, custom:[], ccP:15}, sound:true, game:null};
+  return {view:"home", setup:{names:["","","",""], limit:750, custom:[], ccP:25}, sound:true, game:null, v:2};
 }
 function save(){ try{ localStorage.setItem("ayril-kanka", JSON.stringify(S)); }catch(e){} }
-function load(){ try{ return JSON.parse(localStorage.getItem("ayril-kanka")); }catch(e){ return null; } }
+function load(){ try{ const s=JSON.parse(localStorage.getItem("ayril-kanka")); return s?gocet(s):null; }catch(e){ return null; } }
+// eski (5/15/20/50, 400 puan) kayıtları yeni puan sistemine taşı
+function gocet(s){
+  // eski sürümdeki hazır örnek isimleri temizle
+  if(s.setup&&JSON.stringify(s.setup.names)===JSON.stringify(["İrem","Ayris","Şevval","Zeynep"])) s.setup.names=["","","",""];
+  if(s.v===2) return s;
+  const m={5:10,15:25,20:50,50:100};
+  s.setup=s.setup||{}; s.setup.limit=750; s.setup.ccP=25;
+  s.setup.custom=(s.setup.custom||[]).map(c=>({...c,p:m[c.p]||c.p}));
+  s.game=null; if(s.view==="game") s.view="home"; s.v=2; return s;
+}
 window.claude?.hot?.snapshot?.(()=>S);
 
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
@@ -320,7 +429,7 @@ function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.flo
 function newGame(){
   const names = S.setup.names.map(n=>n.trim()).filter(Boolean);
   S.game = {
-    players: names.map((n,i)=>({name:n, score:0, color:COLORS[i%COLORS.length], lastStep:0})),
+    players: names.map((n,i)=>({name:n, score:0, color:COLORS[i%COLORS.length], lastStep:0, flags:[], no:0})),
     custom:(S.setup.custom||[]).slice(), turn:0, deck:shuffle(KARTLAR.map((_,i)=>i).concat((S.setup.custom||[]).map((_,i)=>KARTLAR.length+i))), chDeck:shuffle(CHALLENGE.map((_,i)=>i)),
     card:null, flipped:false, history:[], overlay:null, limit:S.setup.limit
   };
@@ -350,6 +459,23 @@ const BACK_FACE = `${BACK_DECOR}<div class="bw"><span>Ayrıl</span><span>Kanka!<
 function cardAt(g,i){ return i>=KARTLAR.length ? {...(g.custom||[])[i-KARTLAR.length], custom:true} : KARTLAR[i]; }
 /* ---------- ses ve titreşim ---------- */
 let AC=null;
+/* "Ayrıl kanka!" ses kayıtları: sounds/ klasörüne eklenir, Yaşadım'da biri rastgele çalar */
+const SESLER = ["ayril-kanka-1.mp3","ayril-kanka-2.mp3"];
+let sesCache={};
+function ayrilKankaSesi(){
+  if(S.sound===false) return false;
+  if(!SESLER.length) return yapayKanka();
+  try{ const f=SESLER[Math.floor(Math.random()*SESLER.length)]; const a=sesCache[f]||(sesCache[f]=new Audio("sounds/"+f)); a.currentTime=0; a.play().catch(()=>{}); return true; }catch(e){ return false; }
+}
+// geçici yapay ses: gerçek kayıtlar gelene kadar cihazın Türkçe sesiyle söyler
+function yapayKanka(){
+  const ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance) return false;
+  try{
+    const u=new SpeechSynthesisUtterance(["Ayrıl kanka!","Ayrıl kanka, ayrıl!","Kanka, ayrıl!"][Math.floor(Math.random()*3)]);
+    u.lang="tr-TR"; const v=ss.getVoices().find(v=>/^tr/i.test(v.lang)); if(v) u.voice=v;
+    u.rate=1.15; u.pitch=1.4; u.volume=1; ss.cancel(); ss.speak(u); return true;
+  }catch(e){ return false; }
+}
 function sfx(kind){
   if(S.sound===false) return;
   try{
@@ -365,7 +491,18 @@ function sfx(kind){
     });
   }catch(e){}
 }
-function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+function buzz(p){
+  try{
+    const H = NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if(H){ // uygulamada gerçek titreşim motoru (iPhone dahil)
+      if(Array.isArray(p)) H.notification({type: p.length>3 ? "ERROR" : "WARNING"});
+      else H.impact({style: p>=30 ? "MEDIUM" : "LIGHT"});
+      return;
+    }
+    navigator.vibrate && navigator.vibrate(p);
+  }catch(e){}
+}
 
 /* ---------- render ---------- */
 const app = document.getElementById("app");
@@ -375,8 +512,12 @@ function render(){
   if(S.view==="home") app.innerHTML = homeView();
   else if(S.view==="setup") app.innerHTML = setupView();
   else if(S.view==="rules") app.innerHTML = rulesView();
+  else if(S.view==="online") app.innerHTML = window.Online ? window.Online.view() : homeView();
+  else if(!S.game){ S.view="home"; app.innerHTML = homeView(); }
   else app.innerHTML = gameView();
+  if(S.view!==lastView){ lastView=S.view; window.scrollTo(0,0); }
 }
+let lastView=null;
 
 function homeView(){
   const resume = S.game && !S.game.over;
@@ -385,11 +526,12 @@ function homeView(){
     <div style="display:flex;flex-direction:column;gap:14px;align-items:center">
       <h1 class="sticker"><span>Ayrıl</span><span>Kanka!</span></h1>
       <p class="hand">kız gecesinin kırmızı bayrak oyunu</p>
-      <p class="tag">Yaşadıysan puanı al. 400'e ilk ulaşan kaybeder ve o telefonu açar.</p>
+      <p class="tag">Yaşadıysan puanı al. Sınıra ilk ulaşan kaybeder ve o telefonu açar.</p>
     </div>
     <div class="actions">
       ${resume?`<button class="btn btn-wine" data-a="resume">Oyuna dön</button>`:""}
-      <button class="btn ${resume?"btn-ghost":"btn-wine"}" data-a="setup">Yeni oyun</button>
+      <button class="btn ${resume?"btn-ghost":"btn-wine"}" data-a="setup">Tek telefonla oyna</button>
+      <button class="btn btn-ghost" data-a="onMenu">Online oda <small class="yeni">yeni</small></button>
       <button class="btn btn-link" data-a="rules">Nasıl oynanır?</button>
     </div>
   </section>`;
@@ -411,9 +553,9 @@ function setupView(){
     <div class="field">
       <span class="eyebrow">Kaybetme sınırı</span>
       <div class="seg">
-        ${[200,300,400].map(v=>`<button data-a="limit" data-v="${v}" aria-pressed="${S.setup.limit===v}">${v} puan</button>`).join("")}
+        ${[[400,"Kısa"],[750,"Normal"],[1000,"Uzun"]].map(([v,l])=>`<button data-a="limit" data-v="${v}" aria-pressed="${S.setup.limit===v}">${v}<small style="display:block;font-weight:600;font-size:11px">${l}</small></button>`).join("")}
       </div>
-      <p class="hint">En keyiflisi 4–6 kişi ve 400 puan. Kısa bir tur için 200 seç. Her 100 puanda bir challenge kartı çıkar.</p>
+      <p class="hint">En keyiflisi 4–6 kişi ve 750 puan. Kısa bir tur için 400 seç. Her 150 puanda bir challenge kartı çıkar: yaparsan −25, yapmazsan +25.</p>
     </div>
     <div class="field">
       <span class="eyebrow">Masaya özel kartlar</span>
@@ -422,7 +564,7 @@ function setupView(){
       <label for="cc-text" class="hint" style="font-weight:600;color:var(--ink)">Yeni kart</label>
       <textarea id="cc-text" rows="2" maxlength="120" placeholder="Örn: Doğum gününde hediye yerine kendi fotoğrafını çerçeveletti.">${h(S.setup.ccDraft||"")}</textarea>
       <div class="seg four">
-        ${[5,15,20,50].map(v=>`<button data-a="ccp" data-v="${v}" aria-pressed="${(S.setup.ccP||15)===v}">${v}</button>`).join("")}
+        ${[10,25,50,100].map(v=>`<button data-a="ccp" data-v="${v}" aria-pressed="${(S.setup.ccP||25)===v}">${v}</button>`).join("")}
       </div>
       <button class="btn btn-ghost" data-a="ccadd">+ Kartı desteye ekle</button>
     </div>
@@ -437,12 +579,13 @@ function rulesView(){
     <ol class="rules">
       <li>Sırası gelen, desteden bir kart çeker ve yüksek sesle okur.</li>
       <li>Karttaki şeyi bir ilişkinde yaşadıysan <b>Yaşadım</b>'a bas, kartın puanı skoruna eklenir. Yaşamadıysan puan yok.</li>
-      <li>Skorun her 100 puanı geçtiğinde bir <b>Challenge kartı</b> çekersin ve yazanı yapmak zorundasın.</li>
-      <li>Sınıra (ör. 400) ilk ulaşan kaybeder. Kaybeden, bu deneyimleri yaşadığı kişiyi arar: ilişkisi sürüyorsa "konuşmamız lazım" der, bittiyse yüzleşir.</li>
+      <li><b>Özel kartlar:</b> 🗳️ <b>Masa oylaması</b>'nda anlatırsın, masa "kırmızı bayrak" derse 50, demezse 10 puan. 💬 <b>İtiraf</b>'ta bu sefer bayrak sensin: yaptıysan 25, hikâyesini anlatırsan 50. 💚 <b>Yeşil bayrak</b> yaşadıysan puanın 25 düşer.</li>
+      <li>Skorun her 150 puanı geçtiğinde bir <b>Challenge kartı</b> çekersin. Yaparsan <b>25 puan düşer</b>, yapmazsan <b>25 puan eklenir</b>.</li>
+      <li>Sınıra (ör. 750) ilk ulaşan kaybeder. Kaybeden, bu deneyimleri yaşadığı kişiyi arar: ilişkisi sürüyorsa "konuşmamız lazım" der, bittiyse yüzleşir.</li>
     </ol>
     <div class="field">
       <span class="eyebrow">Kart puanları</span>
-      <div class="tiers">${Object.entries(TIERS).map(([p,l])=>`<div class="tier" style="background:${p==50?"var(--cherry);color:#fff":p==20?"#FFE3EF":p==15?"var(--soft)":"#fff"}"><b>${p}</b>${l}</div>`).join("")}</div>
+      <div class="tiers">${Object.entries(TIERS).map(([p,l])=>`<div class="tier t${p}"><b>${p}</b>${l}</div>`).join("")}</div>
     </div>
   </section>
   <button class="btn btn-wine" data-a="setup">Hadi oynayalım</button>`;
@@ -461,10 +604,10 @@ function gameView(){
     <div class="table" id="table">
       <div class="stack"><span></span><span></span></div>
       <button class="card-btn" data-a="draw" aria-label="${c?"Kart açık":"Kart çek"}" ${c&&g.flipped?"disabled":""}>
-        <div class="card ${c?("t"+c.p):""} ${g.flipped?"flip":""}" id="card">
+        <div class="card ${c?kartSinif(c):""} ${g.flipped?"flip":""}" id="card">
           <div class="face back-face">${BACK_FACE}</div>
           <div class="face front-face">
-            ${c?`<div class="pts"><b>${c.p}</b><span>${TIERS[c.p]}</span></div>
+            ${c?`<div class="pts"><b>${c.k?OZEL[c.k].rozet:c.p}</b><span>${kartEtiket(c)}</span></div>
             <p class="txt">${h(c.t)}</p>
             <div class="foot"><span>${g.card>=KARTLAR.length?"Masaya özel kart":"#"+(g.card+1)+" / "+KARTLAR.length}</span>${MINI_FLAG}</div>`:""}
           </div>
@@ -472,16 +615,23 @@ function gameView(){
       </button>
       ${!g.flipped?`<p class="tap-hint">desteye dokun, kartını çek</p>`:""}
     </div>
-    <div class="verdict">
-      <button class="btn btn-ghost" data-a="no" ${g.flipped?"":"disabled"}>Yaşamadım</button>
-      <button class="btn btn-wine" data-a="yes" ${g.flipped?"":"disabled"}>Yaşadım <small>+${c?c.p:0}</small></button>
-    </div>
+    ${verdictView(c,g.flipped)}
     <div class="foot-row"><span>${g.history.length} kart oynandı</span>${g.history.length?`<button data-a="undo">Son hamleyi geri al</button>`:""}</div>
     ${g.overlay?overlayView():""}`;
 }
 
+function verdictView(c,on){
+  const dis=on?"":"disabled", b=(cls,v,l,s)=>`<button class="btn ${cls}" data-a="v" data-v="${v}" ${dis}>${l}${s?` <small>${s}</small>`:""}</button>`;
+  const k=c&&on?c.k:null;
+  if(k==="oy") return `<p class="vnote">Anlat, masa oylasın: kırmızı bayrak mı?</p><div class="verdict three">${b("btn-ghost",0,"Yaşamadım")}${b("btn-ghost",10,"Değil","+10")}${b("btn-wine",50,"Bayrak!","+50")}</div>`;
+  if(k==="itiraf") return `<p class="vnote">Bu sefer kırmızı bayrak sensin.</p><div class="verdict three">${b("btn-ghost",0,"Yapmadım")}${b("btn-ghost",25,"Yaptım","+25")}${b("btn-wine",50,"Anlattım","+50")}</div>`;
+  if(k==="yesil") return `<div class="verdict">${b("btn-ghost",0,"Yaşamadım")}${b("btn-green",-25,"Yaşadım","−25")}</div>`;
+  return `<div class="verdict">${b("btn-ghost",0,"Yaşamadım")}${b("btn-wine",c?c.p:0,"Yaşadım","+"+(c?c.p:0))}</div>`;
+}
 function overlayView(){
-  const g=S.game, o=g.overlay;
+  const g=RG(), o=g.overlay;
+  if(o.type==="report") return reportView();
+  if(o.type==="share") return shareView();
   if(o.type==="handoff"){
     return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Sıra değişiyor"><div class="modal handoff">
       <span class="eyebrow">Sıra değişiyor</span>
@@ -492,10 +642,14 @@ function overlayView(){
   }
   if(o.type==="challenge"){
     return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Challenge kartı"><div class="modal challenge">
-      <span class="tagc">CHALLENGE · ${o.step} PUAN</span>
+      <span class="tagc">CHALLENGE</span>
       <p class="who">${h(g.players[o.who].name)}, kaçış yok:</p>
       <h3>${h(CHALLENGE[o.ch])}</h3>
-      <button class="btn btn-wine" data-a="closeOverlay">Yaptım</button>
+      <p class="chrule">Yaparsan <b>−25</b> puan, yapmazsan <b>+25</b> puan.</p>
+      <div class="chbtns">
+        <button class="btn btn-ghost" data-a="chNo">Yapmadım <span>+25</span></button>
+        <button class="btn btn-wine" data-a="chYes">Yaptım <span>−25</span></button>
+      </div>
     </div></div>`;
   }
   const loser = g.players[o.who];
@@ -507,10 +661,96 @@ function overlayView(){
     <div class="dare"><b>Ceza zamanı</b>Bu deneyimleri yaşadığın kişiyi şimdi ara. İlişkin sürüyorsa "konuşmamız lazım" de; bittiyse yüzleş. Masa dinliyor.</div>
     <ol class="rank">${rank.map(p=>`<li><span>${h(p.name)}</span><span>${p.score}</span></li>`).join("")}</ol>
     <div class="row">
-      <button class="btn btn-wine" data-a="again">Aynı ekiple tekrar</button>
-      <button class="btn btn-link" data-a="home">Ana menü</button>
+      <button class="btn btn-wine" data-a="report">Kırmızı bayrak raporu</button>
+      ${g.online?`<button class="btn btn-link" data-a="backOnline">Kapat</button>`:`<button class="btn btn-ghost" data-a="again">Aynı ekiple tekrar</button>
+      <button class="btn btn-link" data-a="home">Ana menü</button>`}
     </div>
   </div></div>`;
+}
+
+/* ---------- oyun sonu raporu ---------- */
+// oyun sonu ekranları hem tek telefon hem online oyunda çalışsın
+function RG(){ return (S.view==="online" && window.Online) ? window.Online.endGame() : S.game; }
+function rozetler(g){
+  const P=g.players, out=P.map(()=>[]);
+  // her rozeti en çok hak edene ver; berabere kalanlarda henüz rozeti olmayan öne geçsin
+  const ver=(ad,f,min=1)=>{ let best=-1,who=-1; P.forEach((p,i)=>{ const v=f(p); if(v>best || (v===best && who>=0 && out[who].length>out[i].length)){best=v;who=i;} }); if(best>=min) out[who].push(ad); };
+  const loser=g.endOverlay&&g.endOverlay.who!=null?g.endOverlay.who:(g.overlay&&g.overlay.who!=null?g.overlay.who:0);
+  out[loser].push("Kırmızı Bayrak Koleksiyoncusu");
+  ver("Kaç Kanka Kraliçesi",p=>(p.flags||[]).filter(f=>f.p>=100).length);
+  ver("Yeşil Bayrak Meleği",p=>(p.yesil||0)*3+(p.no||0));
+  ver("Dram Arşivi",p=>(p.flags||[]).length - (p===P[loser]?999:0));
+  P.forEach((p,i)=>{ if(!out[i].length) out[i].push(p.score===Math.min(...P.map(q=>q.score))?"Masanın En Şanslısı":"Bayrak Avcısı"); });
+  return out;
+}
+function enKotu(p){ return (p.flags||[]).slice().sort((a,b)=>b.p-a.p)[0]||null; }
+function reportView(){
+  const g=RG(), rz=rozetler(g);
+  const rows=g.players.map((p,i)=>({p,i})).sort((a,b)=>b.p.score-a.p.score);
+  return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Kırmızı bayrak raporu"><div class="modal report">
+    <span class="eyebrow">${g.history.length} kart · ${g.players.length} kişi</span>
+    <h2 class="sticker">Bayrak<br>raporu</h2>
+    <ol class="rep">${rows.map(({p,i})=>{ const k=enKotu(p); return `<li>
+      <div class="rh"><b>${h(p.name)}</b><span class="rs">${p.score}</span></div>
+      ${rz[i].map(r=>`<span class="badge">${r}</span>`).join("")}
+      <p class="rk">${k?`En kırmızısı (+${k.p}): ${h(k.t)}`:"Hiç bayrak yok, tebrikler (ya da yalan söylüyor)."}</p>
+      <p class="rn">${(p.flags||[]).length} kez yaşadım · ${p.no||0} kez yaşamadım</p>
+    </li>`;}).join("")}</ol>
+    <div class="row">
+      <button class="btn btn-wine" data-a="share">Sonucu paylaş</button>
+      <button class="btn btn-link" data-a="backEnd">Geri</button>
+    </div>
+  </div></div>`;
+}
+function shareView(){
+  return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Paylaşım görseli"><div class="modal report">
+    <img class="shareimg" src="${RG().shareImg}" alt="Ayrıl Kanka sonuç görseli">
+    <p class="hint" id="share-msg">${RG().shareMsg||""}</p>
+    <div class="row">
+      <button class="btn btn-wine" data-a="shareSend">Paylaş</button>
+      <button class="btn btn-link" data-a="report">Geri</button>
+    </div>
+  </div></div>`;
+}
+async function sonucGorseli(){
+  const g=RG(), rz=rozetler(g), W=1080, H=1920;
+  try{ await document.fonts.ready; }catch(e){}
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  x.fillStyle="#FFC2DD"; x.fillRect(0,0,W,H);
+  x.fillStyle="rgba(255,255,255,.55)"; for(let i=0;i<26;i++){ const sx=(i*397)%W, sy=(i*613)%H; x.beginPath(); x.moveTo(sx,sy-26); x.quadraticCurveTo(sx+5,sy-5,sx+26,sy); x.quadraticCurveTo(sx+5,sy+5,sx,sy+26); x.quadraticCurveTo(sx-5,sy+5,sx-26,sy); x.quadraticCurveTo(sx-5,sy-5,sx,sy-26); x.fill(); }
+  const sticker=(t,cx,cy,size,rot,col)=>{ x.save(); x.translate(cx,cy); x.rotate(rot); x.font=`${size}px Shrikhand, Georgia, serif`; x.textAlign="center"; x.lineJoin="round";
+    x.fillStyle="#4A0A23"; x.fillText(t,size*.06,size*.08); x.lineWidth=size*.16; x.strokeStyle="#fff"; x.strokeText(t,0,0); x.fillStyle=col; x.fillText(t,0,0); x.restore(); };
+  sticker("Ayrıl",W/2-40,250,170,-.09,"#E5194A"); sticker("Kanka!",W/2+60,420,170,-.09,"#E5194A");
+  x.font="700 54px Caveat, cursive"; x.fillStyle="#4A0A23"; x.textAlign="center"; x.fillText("kırmızı bayrak raporu",W/2,530);
+  const rows=g.players.map((p,i)=>({p,i})).sort((a,b)=>b.p.score-a.p.score).slice(0,6);
+  const rowH=Math.min(250,(H-600-240)/rows.length), top=600+Math.max(0,((H-600-240)-rowH*rows.length)/2);
+  const wrap=(t,maxW)=>{ const w=t.split(" "), L=[]; let l=""; w.forEach(z=>{ const tt=l?l+" "+z:z; if(x.measureText(tt).width>maxW&&l){L.push(l);l=z;} else l=tt; }); if(l)L.push(l); return L; };
+  rows.forEach(({p,i},r)=>{
+    const y=top+r*rowH, first=r===0;
+    x.fillStyle="#4A0A23"; x.beginPath(); x.roundRect(86,y+8,W-160,rowH-24,36); x.fill();
+    x.fillStyle=first?"#E5194A":"#fff"; x.beginPath(); x.roundRect(80,y,W-160,rowH-24,36); x.fill();
+    x.strokeStyle="#4A0A23"; x.lineWidth=6; x.stroke();
+    x.textAlign="left"; x.fillStyle=first?"#fff":"#4A0A23"; x.font="800 52px Outfit, sans-serif"; x.fillText(p.name,120,y+68);
+    x.textAlign="right"; x.font="64px Shrikhand, Georgia, serif"; x.fillStyle=first?"#FFE36E":"#E5194A"; x.fillText(String(p.score),W-120,y+74);
+    x.textAlign="left"; x.font="600 34px Outfit, sans-serif"; x.fillStyle=first?"#FFE36E":"#7A2D4C";
+    const k=enKotu(p); const line=(rz[i][0]?rz[i][0]+" · ":"")+(k?"+"+k.p+" "+k.t:"bayrak yok");
+    const L=wrap(line,W-280).slice(0,2); L.forEach((l,j)=>x.fillText(j===1&&wrap(line,W-280).length>2?l+"…":l,120,y+122+j*42));
+  });
+  x.textAlign="center"; x.font="700 46px Caveat, cursive"; x.fillStyle="#4A0A23"; x.fillText("sen de oyna: Ayrıl Kanka!",W/2,H-110);
+  return cv.toDataURL("image/png");
+}
+async function paylas(){
+  const g=RG(), url=g.shareImg, b64=url.split(",")[1], msg="Ayrıl Kanka! oynadık, işte kırmızı bayrak raporumuz 🚩";
+  const C=window.Capacitor, Pl=C&&C.Plugins;
+  try{
+    if(NATIVE && Pl.Filesystem && Pl.Share){
+      const f=await Pl.Filesystem.writeFile({path:"ayril-kanka-sonuc.png",data:b64,directory:"CACHE"});
+      await Pl.Share.share({title:"Ayrıl Kanka!",text:msg,files:[f.uri]}); return;
+    }
+    const blob=await (await fetch(url)).blob(), file=new File([blob],"ayril-kanka-sonuc.png",{type:"image/png"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],text:msg}); return; }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  g.shareMsg="Bu cihazda doğrudan paylaşım yok. Görsele uzun basıp kaydedebilirsin."; render();
 }
 
 /* ---------- actions ---------- */
@@ -520,16 +760,20 @@ function draw(){
   g.card = g.deck.pop(); g.flipped=false; render(); sfx("flip"); buzz(15);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ g.flipped=true; document.getElementById("card")?.classList.add("flip"); setTimeout(()=>{render();save();},420); }));
 }
-function decide(yes){
+function decide(pts){
   const g=S.game; if(!g.flipped) return;
   const p=g.players[g.turn], c=cardAt(g,g.card);
   const snap = JSON.stringify({players:g.players,turn:g.turn});
   g.history.push(snap);
+  const yes = pts>0;
+  if(pts===0) p.no=(p.no||0)+1;
+  if(pts<0){ p.score=Math.max(0,p.score+pts); p.yesil=(p.yesil||0)+1; }
   if(yes){
-    p.score += c.p;
+    p.score += pts;
+    (p.flags=p.flags||[]).push({p:pts,t:c.t,k:c.k});
     if(p.score>=g.limit){ g.overlay={type:"end",who:g.turn}; g.over=true; }
     else {
-      const step = Math.floor(p.score/100)*100;
+      const step = Math.floor(p.score/CH_ADIM)*CH_ADIM;
       if(step>p.lastStep && step>0){
         p.lastStep=step;
         if(!g.chDeck.length) g.chDeck=shuffle(CHALLENGE.map((_,i)=>i));
@@ -541,20 +785,32 @@ function decide(yes){
   g.card=null; g.flipped=false;
   if(!g.over){ g.turn=(g.turn+1)%g.players.length; if(!g.overlay && g.players.length>1) g.overlay={type:"handoff"}; }
   render(); save();
-  if(yes) floatPlus(c.p, scorer);
+  if(pts) floatPlus(pts, scorer);
   if(g.overlay&&g.overlay.type==="end"){ sfx("end"); buzz([80,60,80,60,200]); }
   else if(g.overlay&&g.overlay.type==="challenge"){ sfx("challenge"); buzz([40,40,40]); }
-  else if(yes){ sfx("yes"); buzz(35); }
+  else if(pts>0){ if(!ayrilKankaSesi()) sfx("yes"); buzz(35); }
+  else if(pts<0){ sfx("yes"); buzz(35); }
+}
+function chSonuc(yapti){
+  const g=S.game, o=g.overlay; if(!o||o.type!=="challenge") return;
+  const p=g.players[o.who], d=yapti?-25:25;
+  p.score=Math.max(0,p.score+d);
+  p.ch=(p.ch||0)+(yapti?1:0); p.chKac=(p.chKac||0)+(yapti?0:1);
+  if(!yapti && p.score>=g.limit){ g.overlay={type:"end",who:o.who}; g.over=true; }
+  else g.overlay = g.players.length>1 ? {type:"handoff"} : null;
+  render(); save(); floatPlus(d);
+  if(g.over){ sfx("end"); buzz([80,60,80,60,200]); } else { sfx(yapti?"yes":"challenge"); buzz(yapti?35:[40,40]); }
 }
 function floatPlus(n){
   const t=document.getElementById("table"); if(!t) return;
-  const el=document.createElement("div"); el.className="plus"; el.textContent="+"+n; t.appendChild(el);
+  const el=document.createElement("div"); el.className="plus"; el.textContent=(n>0?"+":"−")+Math.abs(n); t.appendChild(el);
   setTimeout(()=>el.remove(),1000);
 }
 
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]"); if(!b) return;
   const a=b.dataset.a;
+  if(a.startsWith("on") && window.Online){ window.Online.click(a,b); return; }
   if(a==="home"){S.view="home";}
   else if(a==="setup"){S.view="setup";}
   else if(a==="rules"){S.view="rules";}
@@ -563,13 +819,19 @@ app.addEventListener("click",e=>{
   else if(a==="del"){ if(S.setup.names.length>2) S.setup.names.splice(+b.dataset.i,1); }
   else if(a==="limit"){S.setup.limit=+b.dataset.v;}
   else if(a==="ccp"){S.setup.ccP=+b.dataset.v;}
-  else if(a==="ccadd"){ const el=document.getElementById("cc-text"); const t=(el?.value||"").trim(); if(!t) return; S.setup.custom=S.setup.custom||[]; S.setup.custom.push({p:S.setup.ccP||15,t}); S.setup.ccDraft=""; }
+  else if(a==="ccadd"){ const el=document.getElementById("cc-text"); const t=(el?.value||"").trim(); if(!t) return; S.setup.custom=S.setup.custom||[]; S.setup.custom.push({p:S.setup.ccP||25,t}); S.setup.ccDraft=""; }
   else if(a==="ccdel"){ S.setup.custom.splice(+b.dataset.i,1); }
   else if(a==="sound"){ S.sound = S.sound===false; if(S.sound) sfx("yes"); }
   else if(a==="start"){ newGame(); return; }
   else if(a==="draw"){ draw(); return; }
-  else if(a==="yes"||a==="no"){ decide(a==="yes"); return; }
+  else if(a==="v"){ decide(+b.dataset.v); return; }
   else if(a==="undo"){ const g=S.game; const s=JSON.parse(g.history.pop()); g.players=s.players; g.turn=s.turn; g.card=null; g.flipped=false; g.overlay=null; g.over=false; }
+  else if(a==="report"){ const G=RG(); G.endOverlay = G.endOverlay || G.overlay; G.overlay={type:"report",who:G.endOverlay.who}; }
+  else if(a==="backEnd"){ const G=RG(); G.overlay=G.endOverlay; }
+  else if(a==="backOnline"){ const G=RG(); G.endOverlay = G.endOverlay || G.overlay; G.overlay=null; }
+  else if(a==="share"){ b.disabled=true; sonucGorseli().then(u=>{ const G=RG(); G.shareImg=u; G.shareMsg=""; G.overlay={type:"share",who:G.endOverlay.who}; render(); }); return; }
+  else if(a==="shareSend"){ paylas(); return; }
+  else if(a==="chYes"||a==="chNo"){ chSonuc(a==="chYes"); return; }
   else if(a==="closeOverlay"){ const g=S.game; const wasCh=g.overlay&&g.overlay.type==="challenge"; g.overlay = (wasCh && !g.over && g.players.length>1) ? {type:"handoff"} : null; }
   else if(a==="again"){ S.setup.names=S.game.players.map(p=>p.name); newGame(); return; }
   save(); render();
@@ -577,6 +839,7 @@ app.addEventListener("click",e=>{
   if(a==="ccadd") document.getElementById("cc-text")?.focus();
 });
 app.addEventListener("input",e=>{
+  if(window.Online && window.Online.input(e)) return;
   if(e.target.id==="cc-text"){ S.setup.ccDraft=e.target.value; save(); return; }
   if(e.target.dataset.i!=null){ S.setup.names[+e.target.dataset.i]=e.target.value; save();
     const st=app.querySelector('[data-a="start"]'); if(st) st.disabled = S.setup.names.filter(x=>x.trim()).length<2; }
@@ -585,6 +848,9 @@ app.addEventListener("input",e=>{
 function start(data){ if(data && data.view) S=data; render(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
-<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+<script src="vendor/firebase-db.js"></script>
+<script src="firebase-config.js"></script>
+<script src="online.js"></script>
+<script>if("serviceWorker" in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
 </html>
