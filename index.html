@@ -365,7 +365,18 @@ function sfx(kind){
     });
   }catch(e){}
 }
-function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+function buzz(p){
+  try{
+    const H = NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if(H){ // uygulamada gerçek titreşim motoru (iPhone dahil)
+      if(Array.isArray(p)) H.notification({type: p.length>3 ? "ERROR" : "WARNING"});
+      else H.impact({style: p>=30 ? "MEDIUM" : "LIGHT"});
+      return;
+    }
+    navigator.vibrate && navigator.vibrate(p);
+  }catch(e){}
+}
 
 /* ---------- render ---------- */
 const app = document.getElementById("app");
@@ -585,6 +596,6 @@ app.addEventListener("input",e=>{
 function start(data){ if(data && data.view) S=data; render(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
-<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+<script>if("serviceWorker" in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
 </html>

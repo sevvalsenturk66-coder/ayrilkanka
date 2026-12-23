@@ -1,0 +1,12 @@
+{
+  "appId": "com.ayrilkanka.app",
+  "appName": "Ayrıl Kanka",
+  "webDir": "www",
+  "backgroundColor": "#FFC2DD",
+  "ios": { "contentInset": "never", "backgroundColor": "#FFC2DD" },
+  "android": { "backgroundColor": "#FFC2DD" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 900, "backgroundColor": "#E5194A", "showSpinner": false },
+    "StatusBar": { "style": "LIGHT", "backgroundColor": "#FFC2DD", "overlaysWebView": true }
+  }
+}
