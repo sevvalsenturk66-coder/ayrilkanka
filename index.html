@@ -16,8 +16,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ayrıl Kanka">
 <title>Ayrıl Kanka</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Outfit:wght@400;500;600;800&family=Caveat:wght@700&display=swap">
+<link rel="preload" href="fonts/shrikhand-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Layout: one phone-sized table; scoreboard on top, sticker-style deck in the middle, verdict buttons below. */
 :root{
@@ -78,7 +79,7 @@ p{margin:0}
 .home h1 span{display:block}
 .home h1 span+span{padding-left:.5em}
 .home .tag{max-width:30ch;line-height:1.5;font-weight:500}
-.home .hand{font-size:28px;color:var(--ink);transform:rotate(-2deg)}
+.home .hand{font-size:28px;color:var(--ink);transform:rotate(-2deg);text-wrap:balance;line-height:1.1}
 .home .actions{display:flex;flex-direction:column;gap:14px;width:100%;max-width:300px}
 
 /* ---------- Sheets (setup / rules) ---------- */
@@ -122,22 +123,33 @@ textarea#cc-text{width:100%;box-sizing:border-box;border-radius:14px;border:2px 
 }
 .chip.on{background:var(--butter);transform:translateY(-2px);box-shadow:3px 4px 0 var(--ink)}
 .chip .nm{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
-.chip .sc{font-family:var(--display);font-size:22px;color:var(--cherry);font-variant-numeric:tabular-nums;line-height:1}
+.chip .sc{display:flex;align-items:baseline;gap:3px;font-family:var(--display);font-size:22px;color:var(--cherry);font-variant-numeric:tabular-nums;line-height:1.15;padding-right:2px}
 .chip .sc small{font-family:var(--body);font-size:11px;font-weight:500;color:var(--muted)}
 .bar{height:6px;border-radius:6px;background:var(--soft);overflow:hidden;border:1px solid var(--ink)}
 .bar i{display:block;height:100%;background:var(--cherry);transition:width .6s cubic-bezier(.2,.8,.2,1)}
 
 .turn{text-align:center;display:flex;flex-direction:column;gap:4px}
-.turn h2{font-size:30px;color:var(--cherry);transform:rotate(-2deg)}
+.turn h2{font-size:clamp(22px,7.5vw,30px);line-height:1.15;color:var(--cherry);transform:rotate(-2deg);overflow-wrap:anywhere;padding-inline:6px}
 .turn h2 em{font-style:normal;color:var(--ink)}
 
-.table{position:relative;display:grid;place-items:center;flex:1;min-height:370px;perspective:1400px}
-.stack{position:absolute;width:min(66vw,246px);aspect-ratio:5/7;max-width:100%}
+.table{position:relative;display:grid;place-items:center;flex:1;min-height:0;padding-block:8px 26px;perspective:1400px}
+:root{--cw:clamp(150px,min(66vw,calc((100dvh - 340px)*.714)),246px)}
+@media (max-height:700px){
+  .app{gap:10px;padding-block:10px 14px}
+  .turn .eyebrow,.foot-row>span{display:none}
+  .chip{padding:6px 10px 8px;gap:4px}
+  .chip .sc{font-size:18px}
+  .turn h2{font-size:clamp(20px,6.5vw,26px)}
+  .btn{min-height:48px}
+  .table{padding-block:4px 20px}
+  .tap-hint{font-size:18px}
+}
+.stack{position:absolute;width:var(--cw);aspect-ratio:5/7;max-width:100%}
 .stack span{position:absolute;inset:0;border-radius:22px;background:var(--cherry);border:3px solid var(--ink)}
 .stack span:nth-child(1){transform:translate(8px,10px) rotate(5deg);background:var(--lilac)}
 .stack span:nth-child(2){transform:translate(-6px,6px) rotate(-4deg);background:var(--butter)}
 .card{
-  position:relative;width:min(66vw,246px);aspect-ratio:5/7;max-width:100%;
+  position:relative;width:var(--cw);aspect-ratio:5/7;max-width:100%;
   transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.75,.25,1);
 }
 .card.flip{transform:rotateY(180deg)}
@@ -154,13 +166,13 @@ button.card-btn{all:unset;cursor:pointer;display:block;border-radius:22px}
 button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 .front-face{
   transform:rotateY(180deg);background:var(--paper);
-  display:flex;flex-direction:column;padding:18px 18px 16px;
+  display:flex;flex-direction:column;padding:calc(var(--cw)*.073) calc(var(--cw)*.073) calc(var(--cw)*.065);
 }
 .front-face .pts{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.front-face .pts b{width:58px;height:58px;border-radius:50%;background:var(--butter);border:3px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:400;font-size:24px;color:var(--ink);flex:none}
-.front-face .pts span{font-family:var(--hand);font-weight:700;font-size:24px;color:var(--cherry);transform:rotate(-6deg);text-align:right;line-height:1}
+.front-face .pts b{width:calc(var(--cw)*.235);height:calc(var(--cw)*.235);border-radius:50%;background:var(--butter);border:3px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:400;font-size:calc(var(--cw)*.098);color:var(--ink);flex:none}
+.front-face .pts span{font-family:var(--hand);font-weight:700;font-size:calc(var(--cw)*.095);color:var(--cherry);transform:rotate(-6deg);text-align:right;line-height:1;white-space:nowrap}
 .front-face .txt{flex:1;display:flex;align-items:center;text-align:left;
-  font-family:var(--body);font-weight:800;font-size:clamp(19px,5.6vw,22px);line-height:1.25;color:var(--ink);text-wrap:pretty;padding:6px 2px}
+  font-family:var(--body);font-weight:800;font-size:calc(var(--cw)*.09);line-height:1.25;color:var(--ink);text-wrap:pretty;padding:6px 2px}
 .front-face .foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;font-weight:600;color:var(--muted)}
 .front-face .foot svg{width:30px;height:34px}
 /* tier tints */
@@ -398,7 +410,9 @@ function render(){
   else if(S.view==="setup") app.innerHTML = setupView();
   else if(S.view==="rules") app.innerHTML = rulesView();
   else app.innerHTML = gameView();
+  if(S.view!==lastView){ lastView=S.view; window.scrollTo(0,0); }
 }
+let lastView=null;
 
 function homeView(){
   const resume = S.game && !S.game.over;
