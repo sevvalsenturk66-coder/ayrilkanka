@@ -195,6 +195,17 @@ button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 .modal.challenge h3{font-family:var(--body);font-size:24px;line-height:1.25;font-weight:800}
 .modal.challenge .who{font-family:var(--hand);font-weight:700;font-size:26px}
 .modal.end{background:var(--paper)}
+.modal.report{background:var(--paper);max-height:calc(100dvh - 40px);overflow-y:auto}
+.modal.report h2{font-size:clamp(44px,13vw,56px);color:var(--cherry);line-height:.95;transform:rotate(-4deg)}
+.rep{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;text-align:left}
+.rep li{background:var(--soft);border:2px solid var(--ink);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.rep li:first-child{background:var(--pink)}
+.rh{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
+.rs{font-family:var(--display);color:var(--cherry);font-size:24px}
+.badge{align-self:flex-start;background:var(--butter);border:2px solid var(--ink);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.rk{font-size:14px;line-height:1.4;font-weight:600}
+.rn{font-size:12px;color:var(--muted)}
+.shareimg{width:100%;max-width:260px;align-self:center;border-radius:18px;border:3px solid var(--ink)}
 .modal.handoff{background:var(--butter)}
 .modal.handoff h2{font-size:clamp(44px,13vw,56px);color:var(--cherry);transform:rotate(-4deg);overflow-wrap:anywhere}
 .modal.end h2{font-size:clamp(50px,15vw,64px);color:var(--cherry);line-height:.9;transform:rotate(-5deg);margin-block:6px}
@@ -320,7 +331,7 @@ function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.flo
 function newGame(){
   const names = S.setup.names.map(n=>n.trim()).filter(Boolean);
   S.game = {
-    players: names.map((n,i)=>({name:n, score:0, color:COLORS[i%COLORS.length], lastStep:0})),
+    players: names.map((n,i)=>({name:n, score:0, color:COLORS[i%COLORS.length], lastStep:0, flags:[], no:0})),
     custom:(S.setup.custom||[]).slice(), turn:0, deck:shuffle(KARTLAR.map((_,i)=>i).concat((S.setup.custom||[]).map((_,i)=>KARTLAR.length+i))), chDeck:shuffle(CHALLENGE.map((_,i)=>i)),
     card:null, flipped:false, history:[], overlay:null, limit:S.setup.limit
   };
@@ -493,6 +504,8 @@ function gameView(){
 
 function overlayView(){
   const g=S.game, o=g.overlay;
+  if(o.type==="report") return reportView();
+  if(o.type==="share") return shareView();
   if(o.type==="handoff"){
     return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Sıra değişiyor"><div class="modal handoff">
       <span class="eyebrow">Sıra değişiyor</span>
@@ -518,10 +531,94 @@ function overlayView(){
     <div class="dare"><b>Ceza zamanı</b>Bu deneyimleri yaşadığın kişiyi şimdi ara. İlişkin sürüyorsa "konuşmamız lazım" de; bittiyse yüzleş. Masa dinliyor.</div>
     <ol class="rank">${rank.map(p=>`<li><span>${h(p.name)}</span><span>${p.score}</span></li>`).join("")}</ol>
     <div class="row">
-      <button class="btn btn-wine" data-a="again">Aynı ekiple tekrar</button>
+      <button class="btn btn-wine" data-a="report">Kırmızı bayrak raporu</button>
+      <button class="btn btn-ghost" data-a="again">Aynı ekiple tekrar</button>
       <button class="btn btn-link" data-a="home">Ana menü</button>
     </div>
   </div></div>`;
+}
+
+/* ---------- oyun sonu raporu ---------- */
+function rozetler(g){
+  const P=g.players, out=P.map(()=>[]);
+  // her rozeti en çok hak edene ver; berabere kalanlarda henüz rozeti olmayan öne geçsin
+  const ver=(ad,f,min=1)=>{ let best=-1,who=-1; P.forEach((p,i)=>{ const v=f(p); if(v>best || (v===best && who>=0 && out[who].length>out[i].length)){best=v;who=i;} }); if(best>=min) out[who].push(ad); };
+  const loser=g.endOverlay&&g.endOverlay.who!=null?g.endOverlay.who:(g.overlay&&g.overlay.who!=null?g.overlay.who:0);
+  out[loser].push("Kırmızı Bayrak Koleksiyoncusu");
+  ver("Kaç Kanka Kraliçesi",p=>(p.flags||[]).filter(f=>f.p===50).length);
+  ver("Yeşil Bayrak Meleği",p=>p.no||0);
+  ver("Dram Arşivi",p=>(p.flags||[]).length - (p===P[loser]?999:0));
+  P.forEach((p,i)=>{ if(!out[i].length) out[i].push(p.score===Math.min(...P.map(q=>q.score))?"Masanın En Şanslısı":"Bayrak Avcısı"); });
+  return out;
+}
+function enKotu(p){ return (p.flags||[]).slice().sort((a,b)=>b.p-a.p)[0]||null; }
+function reportView(){
+  const g=S.game, rz=rozetler(g);
+  const rows=g.players.map((p,i)=>({p,i})).sort((a,b)=>b.p.score-a.p.score);
+  return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Kırmızı bayrak raporu"><div class="modal report">
+    <span class="eyebrow">${g.history.length} kart · ${g.players.length} kişi</span>
+    <h2 class="sticker">Bayrak<br>raporu</h2>
+    <ol class="rep">${rows.map(({p,i})=>{ const k=enKotu(p); return `<li>
+      <div class="rh"><b>${h(p.name)}</b><span class="rs">${p.score}</span></div>
+      ${rz[i].map(r=>`<span class="badge">${r}</span>`).join("")}
+      <p class="rk">${k?`En kırmızısı (+${k.p}): ${h(k.t)}`:"Hiç bayrak yok, tebrikler (ya da yalan söylüyor)."}</p>
+      <p class="rn">${(p.flags||[]).length} kez yaşadım · ${p.no||0} kez yaşamadım</p>
+    </li>`;}).join("")}</ol>
+    <div class="row">
+      <button class="btn btn-wine" data-a="share">Sonucu paylaş</button>
+      <button class="btn btn-link" data-a="backEnd">Geri</button>
+    </div>
+  </div></div>`;
+}
+function shareView(){
+  return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Paylaşım görseli"><div class="modal report">
+    <img class="shareimg" src="${S.game.shareImg}" alt="Ayrıl Kanka sonuç görseli">
+    <p class="hint" id="share-msg">${S.game.shareMsg||""}</p>
+    <div class="row">
+      <button class="btn btn-wine" data-a="shareSend">Paylaş</button>
+      <button class="btn btn-link" data-a="report">Geri</button>
+    </div>
+  </div></div>`;
+}
+async function sonucGorseli(){
+  const g=S.game, rz=rozetler(g), W=1080, H=1920;
+  try{ await document.fonts.ready; }catch(e){}
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  x.fillStyle="#FFC2DD"; x.fillRect(0,0,W,H);
+  x.fillStyle="rgba(255,255,255,.55)"; for(let i=0;i<26;i++){ const sx=(i*397)%W, sy=(i*613)%H; x.beginPath(); x.moveTo(sx,sy-26); x.quadraticCurveTo(sx+5,sy-5,sx+26,sy); x.quadraticCurveTo(sx+5,sy+5,sx,sy+26); x.quadraticCurveTo(sx-5,sy+5,sx-26,sy); x.quadraticCurveTo(sx-5,sy-5,sx,sy-26); x.fill(); }
+  const sticker=(t,cx,cy,size,rot,col)=>{ x.save(); x.translate(cx,cy); x.rotate(rot); x.font=`${size}px Shrikhand, Georgia, serif`; x.textAlign="center"; x.lineJoin="round";
+    x.fillStyle="#4A0A23"; x.fillText(t,size*.06,size*.08); x.lineWidth=size*.16; x.strokeStyle="#fff"; x.strokeText(t,0,0); x.fillStyle=col; x.fillText(t,0,0); x.restore(); };
+  sticker("Ayrıl",W/2-40,250,170,-.09,"#E5194A"); sticker("Kanka!",W/2+60,420,170,-.09,"#E5194A");
+  x.font="700 54px Caveat, cursive"; x.fillStyle="#4A0A23"; x.textAlign="center"; x.fillText("kırmızı bayrak raporu",W/2,530);
+  const rows=g.players.map((p,i)=>({p,i})).sort((a,b)=>b.p.score-a.p.score).slice(0,6);
+  const rowH=Math.min(250,(H-600-240)/rows.length), top=600+Math.max(0,((H-600-240)-rowH*rows.length)/2);
+  const wrap=(t,maxW)=>{ const w=t.split(" "), L=[]; let l=""; w.forEach(z=>{ const tt=l?l+" "+z:z; if(x.measureText(tt).width>maxW&&l){L.push(l);l=z;} else l=tt; }); if(l)L.push(l); return L; };
+  rows.forEach(({p,i},r)=>{
+    const y=top+r*rowH, first=r===0;
+    x.fillStyle="#4A0A23"; x.beginPath(); x.roundRect(86,y+8,W-160,rowH-24,36); x.fill();
+    x.fillStyle=first?"#E5194A":"#fff"; x.beginPath(); x.roundRect(80,y,W-160,rowH-24,36); x.fill();
+    x.strokeStyle="#4A0A23"; x.lineWidth=6; x.stroke();
+    x.textAlign="left"; x.fillStyle=first?"#fff":"#4A0A23"; x.font="800 52px Outfit, sans-serif"; x.fillText(p.name,120,y+68);
+    x.textAlign="right"; x.font="64px Shrikhand, Georgia, serif"; x.fillStyle=first?"#FFE36E":"#E5194A"; x.fillText(String(p.score),W-120,y+74);
+    x.textAlign="left"; x.font="600 34px Outfit, sans-serif"; x.fillStyle=first?"#FFE36E":"#7A2D4C";
+    const k=enKotu(p); const line=(rz[i][0]?rz[i][0]+" · ":"")+(k?"+"+k.p+" "+k.t:"bayrak yok");
+    const L=wrap(line,W-280).slice(0,2); L.forEach((l,j)=>x.fillText(j===1&&wrap(line,W-280).length>2?l+"…":l,120,y+122+j*42));
+  });
+  x.textAlign="center"; x.font="700 46px Caveat, cursive"; x.fillStyle="#4A0A23"; x.fillText("sen de oyna: Ayrıl Kanka!",W/2,H-110);
+  return cv.toDataURL("image/png");
+}
+async function paylas(){
+  const g=S.game, url=g.shareImg, b64=url.split(",")[1], msg="Ayrıl Kanka! oynadık, işte kırmızı bayrak raporumuz 🚩";
+  const C=window.Capacitor, Pl=C&&C.Plugins;
+  try{
+    if(NATIVE && Pl.Filesystem && Pl.Share){
+      const f=await Pl.Filesystem.writeFile({path:"ayril-kanka-sonuc.png",data:b64,directory:"CACHE"});
+      await Pl.Share.share({title:"Ayrıl Kanka!",text:msg,files:[f.uri]}); return;
+    }
+    const blob=await (await fetch(url)).blob(), file=new File([blob],"ayril-kanka-sonuc.png",{type:"image/png"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],text:msg}); return; }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  g.shareMsg="Bu cihazda doğrudan paylaşım yok. Görsele uzun basıp kaydedebilirsin."; render();
 }
 
 /* ---------- actions ---------- */
@@ -536,8 +633,10 @@ function decide(yes){
   const p=g.players[g.turn], c=cardAt(g,g.card);
   const snap = JSON.stringify({players:g.players,turn:g.turn});
   g.history.push(snap);
+  if(!yes) p.no=(p.no||0)+1;
   if(yes){
     p.score += c.p;
+    (p.flags=p.flags||[]).push({p:c.p,t:c.t});
     if(p.score>=g.limit){ g.overlay={type:"end",who:g.turn}; g.over=true; }
     else {
       const step = Math.floor(p.score/100)*100;
@@ -581,6 +680,10 @@ app.addEventListener("click",e=>{
   else if(a==="draw"){ draw(); return; }
   else if(a==="yes"||a==="no"){ decide(a==="yes"); return; }
   else if(a==="undo"){ const g=S.game; const s=JSON.parse(g.history.pop()); g.players=s.players; g.turn=s.turn; g.card=null; g.flipped=false; g.overlay=null; g.over=false; }
+  else if(a==="report"){ S.game.endOverlay = S.game.endOverlay || S.game.overlay; S.game.overlay={type:"report",who:S.game.endOverlay.who}; }
+  else if(a==="backEnd"){ S.game.overlay=S.game.endOverlay; }
+  else if(a==="share"){ b.disabled=true; sonucGorseli().then(u=>{ S.game.shareImg=u; S.game.shareMsg=""; S.game.overlay={type:"share",who:S.game.endOverlay.who}; render(); }); return; }
+  else if(a==="shareSend"){ paylas(); return; }
   else if(a==="closeOverlay"){ const g=S.game; const wasCh=g.overlay&&g.overlay.type==="challenge"; g.overlay = (wasCh && !g.over && g.players.length>1) ? {type:"handoff"} : null; }
   else if(a==="again"){ S.setup.names=S.game.players.map(p=>p.name); newGame(); return; }
   save(); render();
