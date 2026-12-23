@@ -1,5 +1,5 @@
 # Ayrıl Kanka!
-Kız gecesinin kırmızı bayrak oyunu. Kart çek, yaşadıysan puanı al, 400'e ilk ulaşan kaybeder.
+Kız gecesinin kırmızı bayrak oyunu. Kart çek, yaşadıysan puanı al, sınıra (750) ilk ulaşan kaybeder.
 
 Oyunun kendisi tek sayfa: `index.html`. Aynı dosya hem web sitesi (GitHub Pages) hem de telefon uygulaması olarak çalışır.
 
