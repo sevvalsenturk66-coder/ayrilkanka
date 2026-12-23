@@ -442,8 +442,18 @@ let AC=null;
 const SESLER = [];
 let sesCache={};
 function ayrilKankaSesi(){
-  if(S.sound===false||!SESLER.length) return false;
+  if(S.sound===false) return false;
+  if(!SESLER.length) return yapayKanka();
   try{ const f=SESLER[Math.floor(Math.random()*SESLER.length)]; const a=sesCache[f]||(sesCache[f]=new Audio("sounds/"+f)); a.currentTime=0; a.play().catch(()=>{}); return true; }catch(e){ return false; }
+}
+// geçici yapay ses: gerçek kayıtlar gelene kadar cihazın Türkçe sesiyle söyler
+function yapayKanka(){
+  const ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance) return false;
+  try{
+    const u=new SpeechSynthesisUtterance(["Ayrıl kanka!","Ayrıl kanka, ayrıl!","Kanka, ayrıl!"][Math.floor(Math.random()*3)]);
+    u.lang="tr-TR"; const v=ss.getVoices().find(v=>/^tr/i.test(v.lang)); if(v) u.voice=v;
+    u.rate=1.15; u.pitch=1.4; u.volume=1; ss.cancel(); ss.speak(u); return true;
+  }catch(e){ return false; }
 }
 function sfx(kind){
   if(S.sound===false) return;
@@ -752,7 +762,7 @@ function decide(pts){
   if(pts) floatPlus(pts, scorer);
   if(g.overlay&&g.overlay.type==="end"){ sfx("end"); buzz([80,60,80,60,200]); }
   else if(g.overlay&&g.overlay.type==="challenge"){ sfx("challenge"); buzz([40,40,40]); }
-  else if(pts>0){ if(!ayrilKankaSesi()) sfx("yes"); buzz(35); }
+  else if(pts>0){ sfx("yes"); setTimeout(ayrilKankaSesi,180); buzz(35); }
   else if(pts<0){ sfx("yes"); buzz(35); }
 }
 function chSonuc(yapti){
