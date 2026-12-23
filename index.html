@@ -205,6 +205,10 @@ button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 .modal.challenge{background:var(--lilac);color:var(--ink)}
 .modal.challenge .tagc{align-self:center;background:var(--ink);color:var(--lilac);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:800;letter-spacing:.14em}
 .modal.challenge h3{font-family:var(--body);font-size:24px;line-height:1.25;font-weight:800}
+.modal.challenge .chrule{font-size:14px;font-weight:600;opacity:.85}
+.modal.challenge .chbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal.challenge .chbtns .btn{padding-inline:8px}
+.modal.challenge .chbtns .btn span{font-size:.8em;opacity:.75;margin-left:4px}
 .modal.challenge .who{font-family:var(--hand);font-weight:700;font-size:26px}
 .modal.end{background:var(--paper)}
 .modal.report{background:var(--paper);max-height:calc(100dvh - 40px);overflow-y:auto}
@@ -243,7 +247,7 @@ button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 <div class="app" id="app"></div>
 
 <script>
-/* Deste: Şevval ile birlikte yazılan 60 kart + 16 challenge (kaynak: deste.md) */
+/* Deste: Şevval ile birlikte yazılan 60 kart + 40 challenge (kaynak: deste.md) */
 const KARTLAR = [
   {p:5, t:"Mesajına saatler sonra tek kelimeyle döndü: \"aynen\"."},
   {p:5, t:"Story'ne bakıyor ama mesajına cevap vermiyor."},
@@ -323,7 +327,31 @@ const CHALLENGE = [
   "Eski sevgilinin sana taktığı lakabı itiraf et.",
   "Bir dizi karakterini 30 saniye boyunca \"ideal sevgili\" olarak savun.",
   "En çok mesajlaştığın 3 kişiyi masaya göster.",
-  "Bildiğin bir aşk şarkısının nakaratını en dramatik hâlinle söyle."
+  "Bildiğin bir aşk şarkısının nakaratını en dramatik hâlinle söyle.",
+  "Eskine şu an mesaj atsan ne yazardın? Yüksek sesle oku, masa puanlasın.",
+  "Galerindeki en utanç verici selfie'yi masaya göster.",
+  "Sağındaki kişinin eskisini 30 saniye taklit et.",
+  "Hiç gönderemediğin bir mesajı itiraf et.",
+  "Masadan birini seç, ona sevgili adayı gibi 20 saniye kur yap.",
+  "En son ağladığın aşk filmi ya da dizi sahnesini canlandır.",
+  "WhatsApp'ta en son arşivlediğin sohbetin kimle olduğunu söyle.",
+  "Bir sonraki turuna kadar her cümleni \"aşkım ama...\" diye başlat.",
+  "Eskinin en sinir bozucu alışkanlığını canlandır, masa tahmin etsin.",
+  "Hayatında yaptığın en çılgın romantik jesti anlat.",
+  "Masadaki biri senin telefonundan bir emoji seçsin, son konuşmana göndersin. (Sadece emoji!)",
+  "Bir ayrılık konuşmasını haber spikeri gibi sun.",
+  "\"Bizde yürümez\" demenin en kibar yolunu bul, solundakine söyle.",
+  "Spotify'da en son dinlediğin 3 şarkıyı oku. Masa ruh hâlini yorumlasın.",
+  "Eskini bir hayvana benzet ve nedenini anlat.",
+  "Masadaki herkes sana bir soru sorsun, sadece evet ya da hayır de.",
+  "İlk aşkının adının baş harfini ve nasıl bittiğini tek cümleyle söyle.",
+  "Sesli mesaj gibi kendine 15 saniyelik bir \"kendine gel\" konuşması yap.",
+  "Hiç kimseye anlatmadığın bir buluşma detayını paylaş.",
+  "Masadan biri senin flört profilin için biyografi yazsın, sen kabul edip etmediğini söyle.",
+  "En son stalkladığın kişinin hesabında ne gördüğünü anlat.",
+  "Bir dakika boyunca kimseye göz kırpmadan ciddi bir \"ilişki koçu\" ol, gülen içer.",
+  "Bugüne kadar aldığın en kötü \"günaydın\" mesajını anlat ya da göster.",
+  "Eskinle yaşadığın en saçma kavgayı iki cümlede anlat."
 ];
 
 const TIERS = {5:"ufak tefek",15:"göz ardı etme",20:"ciddi ciddi",50:"kaç kanka!"};
@@ -449,7 +477,7 @@ function setupView(){
       <div class="seg">
         ${[200,300,400].map(v=>`<button data-a="limit" data-v="${v}" aria-pressed="${S.setup.limit===v}">${v} puan</button>`).join("")}
       </div>
-      <p class="hint">En keyiflisi 4–6 kişi ve 400 puan. Kısa bir tur için 200 seç. Her 100 puanda bir challenge kartı çıkar.</p>
+      <p class="hint">En keyiflisi 4–6 kişi ve 400 puan. Kısa bir tur için 200 seç. Her 100 puanda bir challenge kartı çıkar: yaparsan −25, yapmazsan +25.</p>
     </div>
     <div class="field">
       <span class="eyebrow">Masaya özel kartlar</span>
@@ -473,7 +501,7 @@ function rulesView(){
     <ol class="rules">
       <li>Sırası gelen, desteden bir kart çeker ve yüksek sesle okur.</li>
       <li>Karttaki şeyi bir ilişkinde yaşadıysan <b>Yaşadım</b>'a bas, kartın puanı skoruna eklenir. Yaşamadıysan puan yok.</li>
-      <li>Skorun her 100 puanı geçtiğinde bir <b>Challenge kartı</b> çekersin ve yazanı yapmak zorundasın.</li>
+      <li>Skorun her 100 puanı geçtiğinde bir <b>Challenge kartı</b> çekersin. Yaparsan <b>25 puan düşer</b>, yapmazsan <b>25 puan eklenir</b>.</li>
       <li>Sınıra (ör. 400) ilk ulaşan kaybeder. Kaybeden, bu deneyimleri yaşadığı kişiyi arar: ilişkisi sürüyorsa "konuşmamız lazım" der, bittiyse yüzleşir.</li>
     </ol>
     <div class="field">
@@ -530,10 +558,14 @@ function overlayView(){
   }
   if(o.type==="challenge"){
     return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Challenge kartı"><div class="modal challenge">
-      <span class="tagc">CHALLENGE · ${o.step} PUAN</span>
+      <span class="tagc">CHALLENGE</span>
       <p class="who">${h(g.players[o.who].name)}, kaçış yok:</p>
       <h3>${h(CHALLENGE[o.ch])}</h3>
-      <button class="btn btn-wine" data-a="closeOverlay">Yaptım</button>
+      <p class="chrule">Yaparsan <b>−25</b> puan, yapmazsan <b>+25</b> puan.</p>
+      <div class="chbtns">
+        <button class="btn btn-ghost" data-a="chNo">Yapmadım <span>+25</span></button>
+        <button class="btn btn-wine" data-a="chYes">Yaptım <span>−25</span></button>
+      </div>
     </div></div>`;
   }
   const loser = g.players[o.who];
@@ -670,9 +702,19 @@ function decide(yes){
   else if(g.overlay&&g.overlay.type==="challenge"){ sfx("challenge"); buzz([40,40,40]); }
   else if(yes){ sfx("yes"); buzz(35); }
 }
+function chSonuc(yapti){
+  const g=S.game, o=g.overlay; if(!o||o.type!=="challenge") return;
+  const p=g.players[o.who], d=yapti?-25:25;
+  p.score=Math.max(0,p.score+d);
+  p.ch=(p.ch||0)+(yapti?1:0); p.chKac=(p.chKac||0)+(yapti?0:1);
+  if(!yapti && p.score>=g.limit){ g.overlay={type:"end",who:o.who}; g.over=true; }
+  else g.overlay = g.players.length>1 ? {type:"handoff"} : null;
+  render(); save(); floatPlus(d);
+  if(g.over){ sfx("end"); buzz([80,60,80,60,200]); } else { sfx(yapti?"yes":"challenge"); buzz(yapti?35:[40,40]); }
+}
 function floatPlus(n){
   const t=document.getElementById("table"); if(!t) return;
-  const el=document.createElement("div"); el.className="plus"; el.textContent="+"+n; t.appendChild(el);
+  const el=document.createElement("div"); el.className="plus"; el.textContent=(n>0?"+":"−")+Math.abs(n); t.appendChild(el);
   setTimeout(()=>el.remove(),1000);
 }
 
@@ -698,6 +740,7 @@ app.addEventListener("click",e=>{
   else if(a==="backEnd"){ S.game.overlay=S.game.endOverlay; }
   else if(a==="share"){ b.disabled=true; sonucGorseli().then(u=>{ S.game.shareImg=u; S.game.shareMsg=""; S.game.overlay={type:"share",who:S.game.endOverlay.who}; render(); }); return; }
   else if(a==="shareSend"){ paylas(); return; }
+  else if(a==="chYes"||a==="chNo"){ chSonuc(a==="chYes"); return; }
   else if(a==="closeOverlay"){ const g=S.game; const wasCh=g.overlay&&g.overlay.type==="challenge"; g.overlay = (wasCh && !g.over && g.players.length>1) ? {type:"handoff"} : null; }
   else if(a==="again"){ S.setup.names=S.game.players.map(p=>p.name); newGame(); return; }
   save(); render();
