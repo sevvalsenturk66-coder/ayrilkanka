@@ -1,0 +1,48 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "$code.length === 4",
+        ".write": "$code.length === 4 && (!data.exists() || newData.exists() || data.child('meta/status').val() === 'lobby')",
+        "meta": {
+          ".validate": "newData.hasChildren(['host', 'status'])",
+          "status": {
+            ".validate": "newData.val() === 'lobby' || newData.val() === 'play' || newData.val() === 'end'"
+          },
+          "limit": {
+            ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 2000"
+          }
+        },
+        "players": {
+          "$pid": {
+            ".validate": "$pid.length <= 20 && newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            }
+          }
+        },
+        "ans": {
+          "$round": {
+            "$pid": {
+              ".validate": "newData.isNumber() && newData.val() >= -25 && newData.val() <= 100"
+            }
+          }
+        },
+        "votes": {
+          "$round": {
+            "$pid": {
+              ".validate": "newData.val() === 0 || newData.val() === 1"
+            }
+          }
+        },
+        "req": {
+          "$pid": {
+            ".validate": "newData.hasChildren(['t', 'r'])"
+          }
+        }
+      }
+    }
+  }
+}

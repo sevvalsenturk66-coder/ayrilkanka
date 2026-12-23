@@ -197,6 +197,25 @@ button.card-btn:focus-visible{outline:3px solid var(--ink);outline-offset:8px}
 .verdict.three{grid-template-columns:1fr 1fr 1fr;gap:8px}
 .verdict.three .btn{padding:0 6px;font-size:14px;flex-direction:column;gap:0;line-height:1.1}
 .verdict.three .btn small{font-size:12px}
+.chip.off{opacity:.45}
+.yeni{background:var(--butter);color:var(--ink);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}
+.oninput{width:100%;font:inherit;font-size:18px;font-weight:700;padding:14px 16px;border:3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink)}
+.oninput.kod{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-family:var(--display);font-size:30px;font-weight:400}
+.onerr{background:var(--paper);border:2px solid var(--cherry);color:var(--cherry);border-radius:14px;padding:10px 14px;font-weight:700;text-align:center}
+.onwait{text-align:center;font-size:14px;font-weight:600;color:var(--muted);margin:4px 0}
+.kodbig{font-family:var(--display);font-size:clamp(64px,22vw,96px);line-height:1;text-align:center;color:var(--cherry);letter-spacing:.08em;text-shadow:5px 6px 0 var(--ink)}
+.kodmini{font-family:var(--display);font-size:20px;color:var(--cherry);letter-spacing:.1em}
+.onlist{display:flex;flex-direction:column;gap:8px}
+.onlist .prow{display:flex;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:10px 12px}
+.onlist small{margin-left:auto;font-weight:700;color:var(--muted);font-size:12px}
+.onlist small+small{margin-left:6px}
+.reveal{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.reveal li{display:grid;grid-template-columns:1fr auto 52px;gap:10px;align-items:center;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:9px 12px;font-size:15px}
+.reveal li span{font-weight:600;color:var(--muted)}
+.reveal li em{font-style:normal;font-family:var(--display);color:var(--cherry);text-align:right}
+.reveal li.yes{background:#FFE3EF}.reveal li.yes span{color:var(--cherry)}
+.reveal li.green em{color:#1F7A47}
+.appcta{display:flex;flex-direction:column;gap:4px;background:var(--butter);border:3px solid var(--ink);border-radius:18px;padding:14px 16px;text-align:center}
 .vnote{margin:-4px 0 -2px;text-align:center;font-family:var(--hand);font-weight:700;font-size:20px;color:var(--ink)}
 
 .tap-hint{position:absolute;bottom:-6px;font-family:var(--hand);font-weight:700;font-size:22px;color:var(--ink);text-align:center;width:100%}
@@ -493,6 +512,8 @@ function render(){
   if(S.view==="home") app.innerHTML = homeView();
   else if(S.view==="setup") app.innerHTML = setupView();
   else if(S.view==="rules") app.innerHTML = rulesView();
+  else if(S.view==="online") app.innerHTML = window.Online ? window.Online.view() : homeView();
+  else if(!S.game){ S.view="home"; app.innerHTML = homeView(); }
   else app.innerHTML = gameView();
   if(S.view!==lastView){ lastView=S.view; window.scrollTo(0,0); }
 }
@@ -509,7 +530,8 @@ function homeView(){
     </div>
     <div class="actions">
       ${resume?`<button class="btn btn-wine" data-a="resume">Oyuna dön</button>`:""}
-      <button class="btn ${resume?"btn-ghost":"btn-wine"}" data-a="setup">Yeni oyun</button>
+      <button class="btn ${resume?"btn-ghost":"btn-wine"}" data-a="setup">Tek telefonla oyna</button>
+      <button class="btn btn-ghost" data-a="onMenu">Online oda <small class="yeni">yeni</small></button>
       <button class="btn btn-link" data-a="rules">Nasıl oynanır?</button>
     </div>
   </section>`;
@@ -607,7 +629,7 @@ function verdictView(c,on){
   return `<div class="verdict">${b("btn-ghost",0,"Yaşamadım")}${b("btn-wine",c?c.p:0,"Yaşadım","+"+(c?c.p:0))}</div>`;
 }
 function overlayView(){
-  const g=S.game, o=g.overlay;
+  const g=RG(), o=g.overlay;
   if(o.type==="report") return reportView();
   if(o.type==="share") return shareView();
   if(o.type==="handoff"){
@@ -640,13 +662,15 @@ function overlayView(){
     <ol class="rank">${rank.map(p=>`<li><span>${h(p.name)}</span><span>${p.score}</span></li>`).join("")}</ol>
     <div class="row">
       <button class="btn btn-wine" data-a="report">Kırmızı bayrak raporu</button>
-      <button class="btn btn-ghost" data-a="again">Aynı ekiple tekrar</button>
-      <button class="btn btn-link" data-a="home">Ana menü</button>
+      ${g.online?`<button class="btn btn-link" data-a="backOnline">Kapat</button>`:`<button class="btn btn-ghost" data-a="again">Aynı ekiple tekrar</button>
+      <button class="btn btn-link" data-a="home">Ana menü</button>`}
     </div>
   </div></div>`;
 }
 
 /* ---------- oyun sonu raporu ---------- */
+// oyun sonu ekranları hem tek telefon hem online oyunda çalışsın
+function RG(){ return (S.view==="online" && window.Online) ? window.Online.endGame() : S.game; }
 function rozetler(g){
   const P=g.players, out=P.map(()=>[]);
   // her rozeti en çok hak edene ver; berabere kalanlarda henüz rozeti olmayan öne geçsin
@@ -661,7 +685,7 @@ function rozetler(g){
 }
 function enKotu(p){ return (p.flags||[]).slice().sort((a,b)=>b.p-a.p)[0]||null; }
 function reportView(){
-  const g=S.game, rz=rozetler(g);
+  const g=RG(), rz=rozetler(g);
   const rows=g.players.map((p,i)=>({p,i})).sort((a,b)=>b.p.score-a.p.score);
   return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Kırmızı bayrak raporu"><div class="modal report">
     <span class="eyebrow">${g.history.length} kart · ${g.players.length} kişi</span>
@@ -680,8 +704,8 @@ function reportView(){
 }
 function shareView(){
   return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Paylaşım görseli"><div class="modal report">
-    <img class="shareimg" src="${S.game.shareImg}" alt="Ayrıl Kanka sonuç görseli">
-    <p class="hint" id="share-msg">${S.game.shareMsg||""}</p>
+    <img class="shareimg" src="${RG().shareImg}" alt="Ayrıl Kanka sonuç görseli">
+    <p class="hint" id="share-msg">${RG().shareMsg||""}</p>
     <div class="row">
       <button class="btn btn-wine" data-a="shareSend">Paylaş</button>
       <button class="btn btn-link" data-a="report">Geri</button>
@@ -689,7 +713,7 @@ function shareView(){
   </div></div>`;
 }
 async function sonucGorseli(){
-  const g=S.game, rz=rozetler(g), W=1080, H=1920;
+  const g=RG(), rz=rozetler(g), W=1080, H=1920;
   try{ await document.fonts.ready; }catch(e){}
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   x.fillStyle="#FFC2DD"; x.fillRect(0,0,W,H);
@@ -716,7 +740,7 @@ async function sonucGorseli(){
   return cv.toDataURL("image/png");
 }
 async function paylas(){
-  const g=S.game, url=g.shareImg, b64=url.split(",")[1], msg="Ayrıl Kanka! oynadık, işte kırmızı bayrak raporumuz 🚩";
+  const g=RG(), url=g.shareImg, b64=url.split(",")[1], msg="Ayrıl Kanka! oynadık, işte kırmızı bayrak raporumuz 🚩";
   const C=window.Capacitor, Pl=C&&C.Plugins;
   try{
     if(NATIVE && Pl.Filesystem && Pl.Share){
@@ -786,6 +810,7 @@ function floatPlus(n){
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]"); if(!b) return;
   const a=b.dataset.a;
+  if(a.startsWith("on") && window.Online){ window.Online.click(a,b); return; }
   if(a==="home"){S.view="home";}
   else if(a==="setup"){S.view="setup";}
   else if(a==="rules"){S.view="rules";}
@@ -801,9 +826,10 @@ app.addEventListener("click",e=>{
   else if(a==="draw"){ draw(); return; }
   else if(a==="v"){ decide(+b.dataset.v); return; }
   else if(a==="undo"){ const g=S.game; const s=JSON.parse(g.history.pop()); g.players=s.players; g.turn=s.turn; g.card=null; g.flipped=false; g.overlay=null; g.over=false; }
-  else if(a==="report"){ S.game.endOverlay = S.game.endOverlay || S.game.overlay; S.game.overlay={type:"report",who:S.game.endOverlay.who}; }
-  else if(a==="backEnd"){ S.game.overlay=S.game.endOverlay; }
-  else if(a==="share"){ b.disabled=true; sonucGorseli().then(u=>{ S.game.shareImg=u; S.game.shareMsg=""; S.game.overlay={type:"share",who:S.game.endOverlay.who}; render(); }); return; }
+  else if(a==="report"){ const G=RG(); G.endOverlay = G.endOverlay || G.overlay; G.overlay={type:"report",who:G.endOverlay.who}; }
+  else if(a==="backEnd"){ const G=RG(); G.overlay=G.endOverlay; }
+  else if(a==="backOnline"){ const G=RG(); G.endOverlay = G.endOverlay || G.overlay; G.overlay=null; }
+  else if(a==="share"){ b.disabled=true; sonucGorseli().then(u=>{ const G=RG(); G.shareImg=u; G.shareMsg=""; G.overlay={type:"share",who:G.endOverlay.who}; render(); }); return; }
   else if(a==="shareSend"){ paylas(); return; }
   else if(a==="chYes"||a==="chNo"){ chSonuc(a==="chYes"); return; }
   else if(a==="closeOverlay"){ const g=S.game; const wasCh=g.overlay&&g.overlay.type==="challenge"; g.overlay = (wasCh && !g.over && g.players.length>1) ? {type:"handoff"} : null; }
@@ -813,6 +839,7 @@ app.addEventListener("click",e=>{
   if(a==="ccadd") document.getElementById("cc-text")?.focus();
 });
 app.addEventListener("input",e=>{
+  if(window.Online && window.Online.input(e)) return;
   if(e.target.id==="cc-text"){ S.setup.ccDraft=e.target.value; save(); return; }
   if(e.target.dataset.i!=null){ S.setup.names[+e.target.dataset.i]=e.target.value; save();
     const st=app.querySelector('[data-a="start"]'); if(st) st.disabled = S.setup.names.filter(x=>x.trim()).length<2; }
@@ -821,6 +848,9 @@ app.addEventListener("input",e=>{
 function start(data){ if(data && data.view) S=data; render(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
+<script src="vendor/firebase-db.js"></script>
+<script src="firebase-config.js"></script>
+<script src="online.js"></script>
 <script>if("serviceWorker" in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
 </html>
