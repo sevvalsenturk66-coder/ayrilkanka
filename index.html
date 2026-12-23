@@ -439,7 +439,7 @@ function cardAt(g,i){ return i>=KARTLAR.length ? {...(g.custom||[])[i-KARTLAR.le
 /* ---------- ses ve titreşim ---------- */
 let AC=null;
 /* "Ayrıl kanka!" ses kayıtları: sounds/ klasörüne eklenir, Yaşadım'da biri rastgele çalar */
-const SESLER = [];
+const SESLER = ["ayril-kanka-1.mp3","ayril-kanka-2.mp3"];
 let sesCache={};
 function ayrilKankaSesi(){
   if(S.sound===false) return false;
@@ -762,7 +762,7 @@ function decide(pts){
   if(pts) floatPlus(pts, scorer);
   if(g.overlay&&g.overlay.type==="end"){ sfx("end"); buzz([80,60,80,60,200]); }
   else if(g.overlay&&g.overlay.type==="challenge"){ sfx("challenge"); buzz([40,40,40]); }
-  else if(pts>0){ sfx("yes"); setTimeout(ayrilKankaSesi,180); buzz(35); }
+  else if(pts>0){ if(!ayrilKankaSesi()) sfx("yes"); buzz(35); }
   else if(pts<0){ sfx("yes"); buzz(35); }
 }
 function chSonuc(yapti){

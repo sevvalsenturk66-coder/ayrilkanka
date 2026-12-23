@@ -1,5 +1,5 @@
-const CACHE = "ayril-kanka-v2";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/fonts.css", "./fonts/shrikhand-400-latin.woff2", "./fonts/shrikhand-400-latin-ext.woff2", "./fonts/outfit-latin.woff2", "./fonts/outfit-latin-ext.woff2", "./fonts/caveat-700-latin.woff2", "./fonts/caveat-700-latin-ext.woff2"];
+const CACHE = "ayril-kanka-v3";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/fonts.css", "./fonts/shrikhand-400-latin.woff2", "./fonts/shrikhand-400-latin-ext.woff2", "./fonts/outfit-latin.woff2", "./fonts/outfit-latin-ext.woff2", "./fonts/caveat-700-latin.woff2", "./fonts/caveat-700-latin-ext.woff2", "./sounds/ayril-kanka-1.mp3", "./sounds/ayril-kanka-2.mp3"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
