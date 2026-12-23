@@ -389,12 +389,14 @@ const COLORS = ["#E5194A","#FFE36E","#C9B6FF","#F7A6CA","#FFFFFF","#4A0A23"];
 /* ---------- state ---------- */
 let S = load() || fresh();
 function fresh(){
-  return {view:"home", setup:{names:["İrem","Ayris","Şevval","Zeynep"], limit:750, custom:[], ccP:25}, sound:true, game:null, v:2};
+  return {view:"home", setup:{names:["","","",""], limit:750, custom:[], ccP:25}, sound:true, game:null, v:2};
 }
 function save(){ try{ localStorage.setItem("ayril-kanka", JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const s=JSON.parse(localStorage.getItem("ayril-kanka")); return s?gocet(s):null; }catch(e){ return null; } }
 // eski (5/15/20/50, 400 puan) kayıtları yeni puan sistemine taşı
 function gocet(s){
+  // eski sürümdeki hazır örnek isimleri temizle
+  if(s.setup&&JSON.stringify(s.setup.names)===JSON.stringify(["İrem","Ayris","Şevval","Zeynep"])) s.setup.names=["","","",""];
   if(s.v===2) return s;
   const m={5:10,15:25,20:50,50:100};
   s.setup=s.setup||{}; s.setup.limit=750; s.setup.ccP=25;
